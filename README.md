@@ -27,15 +27,18 @@ python tools/build_product_facts.py
 ```
 PCComponentsMarket/
 ├── docs/                           # 系统设计文档
+│   ├── 00-PLAN.md                  # 主计划(最高优先级)
 │   ├── 00-index.md
 │   ├── 01-system-concept-original.md
 │   ├── 02-optimized-framework.md   # 核心架构设计
 │   ├── 03-execution-plan.md        # 分阶段执行计划
-│   └── 04-minimize-human-review.md
+│   ├── 04-minimize-human-review.md
+│   └── 05-project-handbook.md      # 新会话快速上手
 ├── contracts/                      # 数据合同/接口定义
 │   └── 00-overview.md
 ├── buildcores-open-db-cn/         # OpenDB Fork (产品事实层数据源)
-│   ├── open-db/                   # 42K+ 产品JSON文件
+│   ├── open-db-upstream/          # upstream子模块(来源: buildcores-open-db)
+│   ├── open-db-cn/                # 中国增量产品事实
 │   ├── schemas/                   # JSON Schema定义
 │   ├── tools/build_product_facts.py
 │   ├── viewer/                    # Web查看器
@@ -49,11 +52,13 @@ PCComponentsMarket/
 
 ### 系统设计
 
+- `docs/00-PLAN.md` - **主计划**(最高优先级)
 - `docs/00-index.md` - 文档索引
 - `docs/01-system-concept-original.md` - 原始构思(原封不动)
 - `docs/02-optimized-framework.md` - **系统框架实现方案**(优化版)
 - `docs/03-execution-plan.md` - **执行步骤与事件计划**(无时间表)
 - `docs/04-minimize-human-review.md` - 尽可能少人工审核：设计与操作清单
+- `docs/05-project-handbook.md` - **项目手册**(新会话快速上手)
 
 ### 接口合同
 
@@ -69,7 +74,7 @@ PCComponentsMarket/
 ### M0: Product Facts闭环 ✅ (已完成)
 
 - [x] Fork BuildCores OpenDB仓库
-- [x] 配置upstream自动同步 (每日00:00 UTC)
+- [x] 配置upstream子模块接入 (`open-db-upstream`)
 - [x] 创建产品索引构建脚本 (42,312产品 → 13MB JSON)
 - [x] Web Viewer (实时搜索/筛选)
 - [x] 文档完善
@@ -86,9 +91,15 @@ PCComponentsMarket/
 - [ ] 构建market_facts数据表
 - [ ] 多源价格一致性验证
 
+### M0.1: 市场反哺产品事实 (已定义，待实现)
+
+- [ ] 建立 `product_candidate` 抽取与晋升门禁
+- [ ] 将中国市场增量事实写入 `buildcores-open-db-cn/open-db-cn/`
+- [ ] 与基础层归并到统一 `product_id`
+
 ### M2-M4: 完整系统 (规划中)
 
-详见 `docs/03-execution-plan.md`
+详见 `docs/00-PLAN.md`
 
 ## 核心概念
 
@@ -119,6 +130,12 @@ canonical_sku_id (内部规范SKU) →
 product_id (OpenDB ID)
 ```
 
+### 中国大陆双层产品事实
+
+1. 基础层：`buildcores-open-db-cn/open-db-upstream/open-db/`（上游来源）
+2. 增量层：`buildcores-open-db-cn/open-db-cn/`（中国市场自动补充+人工审核）
+3. 并集：两层合并后构成中国大陆视角产品事实全集
+
 ## 快速链接
 
 - **查看产品**: http://localhost:8000/viewer/ (需先启动HTTP服务器)
@@ -130,7 +147,7 @@ product_id (OpenDB ID)
 
 ### 添加缺失产品
 
-1. 在 `buildcores-open-db-cn/open-db/{Category}/` 创建新JSON文件
+1. 在 `buildcores-open-db-cn/open-db-cn/{Category}/` 创建新JSON文件
 2. 使用 `uuidgen` 生成新UUID作为文件名和 `opendb_id`
 3. 遵循对应品类的JSON Schema (`schemas/{Category}.schema.json`)
 4. 提交PR到我们的fork (不提交到upstream)

@@ -36,9 +36,22 @@ python tools/build_product_facts.py
 
 **BuildCores OpenDB Fork**: `git@github.com:PerrinYong/buildcores-open-db-cn.git`
 
+**中国增量层目录**: `../buildcores-open-db-cn/open-db-cn/`
+
 - **当前规模**: 42,312个产品，23个品类
 - **主要品类**: RAM(4,475), GPU(3,744), Motherboard(3,578), Storage(3,497), CPU(773)
-- **更新策略**: 每日自动同步upstream，可手动扩展国产产品
+- **更新策略**: 通过 `open-db-upstream` 子模块更新上游，可手动扩展国产产品
+
+### 双层事实模型（中国大陆视角）
+
+1. 基础层：`../buildcores-open-db-cn/open-db-upstream/open-db/`
+2. 增量层：`../buildcores-open-db-cn/open-db-cn/`
+3. 并集视图：两层合并后作为中国大陆产品事实全集
+
+约束：
+
+- 增量层与基础层目录分离，避免污染基础仓库。
+- 同一真实产品必须归并到同一 `product_id`。
 
 ## 核心概念
 

@@ -1,0 +1,151 @@
+# PilotDeck Project Status File
+# Project: PCComponentsMarket - PC Components Product DB & Market Analysis System
+
+project:
+  name: "PCComponentsMarket"
+  key: "pccomponents"
+  description: "PC 零件产品库与市场行情认知系统（中国大陆优先，面向可扩展）"
+
+pilotdeck:
+  base_url: "https://pilotdeck.app"
+  project_id: ""  # TO BE FILLED: PilotDeck project UUID
+  agent_id: ""    # TO BE FILLED: Agent UUID
+  api_token: ""   # TO BE FILLED: API authentication token
+
+status:
+  lifecycle: "development"
+  priority: "high"
+  progress: 35
+  tags:
+    - "data-pipeline"
+    - "product-catalog"
+    - "market-analysis"
+    - "architecture-cleanup"
+    - "dual-layer-architecture"
+    - "documentation-baseline"
+
+current_phase:
+  milestone: "M0"
+  status: "completed"
+  completion_date: "2026-02-11"
+  description: "Product Facts Loop - Architecture Finalized"
+  completed_tasks:
+    - "Fork BuildCores OpenDB repository"
+    - "Configure upstream submodule (open-db-upstream)"
+    - "Create product index build script (42,312 products → 13MB JSON)"
+    - "Web Viewer with real-time search/filter"
+    - "Documentation framework"
+    - "Architecture cleanup: removed duplicate local open-db, kept upstream in nested submodule, CN layer remains open-db-cn"
+    - "Created docs/00-PLAN.md as highest-priority planning document"
+    - "Updated project handbook (docs/05-project-handbook.md) to reflect submodule architecture"
+    - "Updated README.md with dual-layer model documentation"
+    - "Verified buildcores-open-db-cn uses open-db-upstream + open-db-cn dual sources"
+    - "Confirmed duplicate open-db directory removal in subrepo"
+    - "Pushed subrepo commits to upstream fork"
+  
+  architecture_baseline:
+    product_facts_dual_layer:
+      base_layer: "buildcores-open-db-cn/open-db-upstream/open-db/"
+      incremental_layer: "buildcores-open-db-cn/open-db-cn/"
+      union_view: "base_layer + incremental_layer"
+      deprecated: "buildcores-open-db-cn/open-db/ (removed)"
+    
+    documentation_hierarchy:
+      primary_planning: "docs/00-PLAN.md (highest priority)"
+      quick_onboarding: "docs/05-project-handbook.md"
+      architecture: "docs/02-optimized-framework.md"
+      execution: "docs/03-execution-plan.md"
+      automation: "docs/04-minimize-human-review.md"
+
+next_steps:
+  milestone: "M0.1"
+  description: "Market Feedback to Product Facts (Candidate Promotion)"
+  status: "defined_not_started"
+  pending_tasks:
+    - "Define product_candidate extraction rules"
+    - "Define candidate evidence levels and confidence scores"
+    - "Establish promotion gates (multi-source consistency, category constraints, blacklist)"
+    - "Create review queue and promotion checklist"
+    - "Implement auditable promotion records"
+  
+  milestone_M1:
+    description: "Market Facts Minimal Loop (Daily Report Continuous Output)"
+    status: "planned"
+    objectives:
+      - "Implement SKU alignment algorithm (channel_sku → product_id)"
+      - "Integrate first compliant sources (JD Union priority)"
+      - "Build market_ingest and market_normalize modules"
+      - "Implement identity_resolve + review_queue"
+      - "Generate daily_aggregate + daily_report"
+
+sync_state:
+  last_sync_at: null
+  last_run_id: null
+  sync_version: 2
+  sync_status: "credentials_missing"
+  missing_credentials:
+    - "project_id"
+    - "agent_id"
+    - "api_token"
+  note: "Local status file updated. API sync blocked until credentials provided."
+
+activity_log:
+  - timestamp: "2026-02-11T00:00:00Z"
+    event_type: "milestone_completed"
+    milestone: "M0"
+    description: "Product Facts闭环与架构定型 - COMPLETED"
+    changes:
+      before:
+        status: "in_progress"
+        architecture: "transitional - duplicate directories present"
+        documentation: "scattered, no single planning baseline"
+      after:
+        status: "completed"
+        architecture: "dual-layer finalized (open-db-upstream + open-db-cn)"
+        documentation: "00-PLAN.md established as highest-priority baseline"
+    deliverables:
+      - "Dual-layer architecture implemented and verified"
+      - "Duplicate open-db directory removed from subrepo"
+      - "Subrepo commits pushed to upstream fork"
+      - "build_product_facts.py supports dual-layer scanning with source_layer output"
+      - "Product index builds successfully (42,312 products, 23 categories)"
+    agent: "sisyphus-junior"
+    run_context: "architecture_baseline_establishment"
+  
+  - timestamp: "2026-02-11T00:00:00Z"
+    event_type: "documentation_baseline"
+    description: "Documentation hierarchy established with 00-PLAN.md as primary"
+    changes:
+      before:
+        planning_docs: "Multiple execution plans without clear priority"
+        onboarding: "README.md only"
+      after:
+        planning_docs: "00-PLAN.md (highest priority) + supporting docs"
+        onboarding: "05-project-handbook.md + updated README.md"
+    files_updated:
+      - "docs/00-PLAN.md (created)"
+      - "docs/05-project-handbook.md (updated)"
+      - "README.md (updated)"
+    impact: "New sessions can quickly understand current phase and architecture"
+  
+  - timestamp: "2026-02-11T00:00:00Z"
+    event_type: "milestone_defined"
+    milestone: "M0.1"
+    description: "Market Feedback to Product Facts - defined and ready for implementation"
+    objectives:
+      - "Extract missing products from China market data"
+      - "Establish candidate promotion pipeline with quality gates"
+      - "Enable auditable promotion from candidate to open-db-cn"
+  
+  - timestamp: "2026-02-11T00:00:00Z"
+    event_type: "status_update"
+    description: "PilotDeck status file updated with latest progress"
+    priority_change:
+      from: "medium"
+      to: "high"
+      reason: "M0 completed, architecture baseline established, ready for M0.1 implementation"
+    progress_change:
+      from: 30
+      to: 35
+      reason: "Documentation baseline and architecture verification completed"
+    agent: "sisyphus-junior"
