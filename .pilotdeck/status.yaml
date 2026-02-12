@@ -3,19 +3,20 @@
 
 project:
   name: "PCComponentsMarket"
-  key: "pccomponents"
+  id: "pccomponents"
   description: "PC 零件产品库与市场行情认知系统（中国大陆优先，面向可扩展）"
 
 pilotdeck:
-  base_url: "https://pilotdeck.app"
-  project_id: ""  # TO BE FILLED: PilotDeck project UUID
-  agent_id: ""    # TO BE FILLED: Agent UUID
-  api_token: ""   # TO BE FILLED: API authentication token
+  base_url: "http://182.92.109.59:8689/api"
+  project_id: ""
+  agent_id: ""
+  api_token: ""
+
 
 status:
   lifecycle: "development"
   priority: "high"
-  progress: 35
+  progress: 60
   tags:
     - "data-pipeline"
     - "product-catalog"
@@ -23,25 +24,25 @@ status:
     - "architecture-cleanup"
     - "dual-layer-architecture"
     - "documentation-baseline"
+    - "offline-pipeline"
+    - "sqlite-serving"
+    - "ops-runbook"
+    - "app-readonly-snapshot"
 
 current_phase:
-  milestone: "M0"
-  status: "completed"
-  completion_date: "2026-02-11"
-  description: "Product Facts Loop - Architecture Finalized"
+  milestone: "M0.1"
+  status: "in_progress"
+  completion_date: ""
+  description: "Market Feedback to Product Facts + Async Pipeline Architecture"
   completed_tasks:
-    - "Fork BuildCores OpenDB repository"
-    - "Configure upstream submodule (open-db-upstream)"
-    - "Create product index build script (42,312 products → 13MB JSON)"
-    - "Web Viewer with real-time search/filter"
-    - "Documentation framework"
-    - "Architecture cleanup: removed duplicate local open-db, kept upstream in nested submodule, CN layer remains open-db-cn"
-    - "Created docs/00-PLAN.md as highest-priority planning document"
-    - "Updated project handbook (docs/05-project-handbook.md) to reflect submodule architecture"
-    - "Updated README.md with dual-layer model documentation"
-    - "Verified buildcores-open-db-cn uses open-db-upstream + open-db-cn dual sources"
-    - "Confirmed duplicate open-db directory removal in subrepo"
-    - "Pushed subrepo commits to upstream fork"
+    - "M0 complete: dual-layer product facts architecture stabilized"
+    - "Implemented JD Union client and API wrappers under sources/jd_union"
+    - "Initialized web app skeleton (apps/backend + apps/frontend)"
+    - "Shifted ingest trigger out of app runtime (removed runtime ingest API)"
+    - "Added offline pipeline package (data_pipeline/jobs)"
+    - "Implemented daily release flow: product JSON build -> SQLite snapshot -> CURRENT pointer switch"
+    - "Backend catalog switched to readonly SQLite serving (no full index in memory)"
+    - "Added detailed architecture/dataflow docs and full non-technical ops runbook in README"
   
   architecture_baseline:
     product_facts_dual_layer:
@@ -57,16 +58,22 @@ current_phase:
       execution: "docs/03-execution-plan.md"
       automation: "docs/04-minimize-human-review.md"
 
+    runtime_serving_pattern:
+      model: "App readonly snapshot serving"
+      current_pointer: "var/pcfacts/CURRENT"
+      release_assets: "var/pcfacts/releases/<release_id>/product_facts.sqlite"
+      ingestion_path: "offline jobs only (data_pipeline), not app request path"
+
 next_steps:
   milestone: "M0.1"
-  description: "Market Feedback to Product Facts (Candidate Promotion)"
-  status: "defined_not_started"
+  description: "Candidate extraction, identity mapping, promotion gates"
+  status: "in_progress"
   pending_tasks:
-    - "Define product_candidate extraction rules"
-    - "Define candidate evidence levels and confidence scores"
-    - "Establish promotion gates (multi-source consistency, category constraints, blacklist)"
-    - "Create review queue and promotion checklist"
-    - "Implement auditable promotion records"
+    - "Persist normalized JD candidates into candidate tables"
+    - "Implement identity_resolve from channel_sku/title to product_id"
+    - "Build promotion gates and review queue"
+    - "Connect build prices endpoint with market facts snapshots"
+    - "Automate daily restart through service manager hook"
   
   milestone_M1:
     description: "Market Facts Minimal Loop (Daily Report Continuous Output)"
@@ -79,15 +86,12 @@ next_steps:
       - "Generate daily_aggregate + daily_report"
 
 sync_state:
-  last_sync_at: null
-  last_run_id: null
-  sync_version: 2
-  sync_status: "credentials_missing"
-  missing_credentials:
-    - "project_id"
-    - "agent_id"
-    - "api_token"
-  note: "Local status file updated. API sync blocked until credentials provided."
+  last_sync_at: "2026-02-12T03:39:20Z"
+  last_run_id: "run-432ac596"
+  sync_version: 4
+  sync_status: "remote_synced_without_token"
+  missing_credentials: []
+  note: "Remote sync succeeded with empty credential fields in current server mode."
 
 activity_log:
   - timestamp: "2026-02-11T00:00:00Z"
@@ -149,3 +153,57 @@ activity_log:
       to: 35
       reason: "Documentation baseline and architecture verification completed"
     agent: "sisyphus-junior"
+
+  - timestamp: "2026-02-12T00:00:00Z"
+    event_type: "architecture_upgrade"
+    milestone: "M0.1"
+    description: "Async offline pipeline + SQLite snapshot serving baseline implemented"
+    changes:
+      before:
+        ingest_trigger: "runtime API path"
+        product_serving: "index.json full memory load"
+        ops_docs: "partial"
+      after:
+        ingest_trigger: "offline jobs only"
+        product_serving: "readonly SQLite per request"
+        ops_docs: "full daily SOP for non-technical operators"
+    files_updated:
+      - "data_pipeline/jobs/run_daily_pipeline.py"
+      - "data_pipeline/jobs/run_market_ingest.py"
+      - "data_pipeline/jobs/build_product_facts_sqlite.py"
+      - "apps/backend/app/services/product_catalog_service.py"
+      - "docs/07-current-architecture-and-dataflow.md"
+      - "README.md"
+    impact: "Daily data refresh decoupled from app runtime; faster and safer serving path"
+    agent: "sisyphus"
+
+  - timestamp: "2026-02-12T20:30:00Z"
+    event_type: "status_update"
+    milestone: "M0.1"
+    description: "Updated operations log and project progress based on latest .pilotdeck status workflow"
+    changes:
+      before:
+        progress: 55
+        sync_version: 3
+        runbook_state: "added, first pass"
+      after:
+        progress: 60
+        sync_version: 4
+        runbook_state: "refined and aligned with async pipeline operations"
+    files_updated:
+      - ".pilotdeck/status.yaml"
+      - ".pilotdeck/STATUS_UPDATE_2026-02-12-ops.md"
+    impact: "Project status reflects latest architecture and operations maturity"
+    agent: "sisyphus"
+
+  - timestamp: "2026-02-12T03:39:20Z"
+    event_type: "remote_sync"
+    milestone: "M0.1"
+    description: "PilotDeck remote sync completed successfully with empty credential fields"
+    details:
+      project_id: "proj-001"
+      run_id: "run-432ac596"
+      event_id: "evt-964575fb"
+      project_patch: "status=development, priority=high, progress=60, tags updated"
+    impact: "Status/progress and operation log are now synchronized to remote PilotDeck"
+    agent: "sisyphus"

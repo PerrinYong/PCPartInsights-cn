@@ -1,168 +1,319 @@
 # PCComponentsMarket
 
-PC 零件产品库与市场行情认知系统（中国大陆优先，面向可扩展）。
+PC 零件产品库与市场行情系统（中国大陆优先）。
 
-## 快速开始
+本 README 面向两类读者：
 
-### 浏览产品数据 (Product Facts Viewer)
-
-```bash
-cd buildcores-open-db-cn
-python -m http.server 8000
-# 打开浏览器访问: http://localhost:8000/viewer/
-```
-
-**当前数据**: 42,312个PC零件产品，23个品类，来自BuildCores OpenDB
-
-### 构建产品索引
-
-```bash
-cd buildcores-open-db-cn
-python tools/build_product_facts.py
-# 生成: dist/product_facts/index.json (13MB), stats.json, index.csv
-```
-
-## 项目结构
-
-```
-PCComponentsMarket/
-├── docs/                           # 系统设计文档
-│   ├── 00-PLAN.md                  # 主计划(最高优先级)
-│   ├── 00-index.md
-│   ├── 01-system-concept-original.md
-│   ├── 02-optimized-framework.md   # 核心架构设计
-│   ├── 03-execution-plan.md        # 分阶段执行计划
-│   ├── 04-minimize-human-review.md
-│   └── 05-project-handbook.md      # 新会话快速上手
-├── contracts/                      # 数据合同/接口定义
-│   └── 00-overview.md
-├── buildcores-open-db-cn/         # OpenDB Fork (产品事实层数据源)
-│   ├── open-db-upstream/          # upstream子模块(来源: buildcores-open-db)
-│   ├── open-db-cn/                # 中国增量产品事实
-│   ├── schemas/                   # JSON Schema定义
-│   ├── tools/build_product_facts.py
-│   ├── viewer/                    # Web查看器
-│   └── dist/product_facts/        # 构建输出(index.json等)
-├── product_facts/                 # 产品事实层实现
-├── market_facts/                  # 市场事实层(未来)
-└── industry_context/              # 产业上下文层(未来)
-```
-
-## 入口文档
-
-### 系统设计
-
-- `docs/00-PLAN.md` - **主计划**(最高优先级)
-- `docs/00-index.md` - 文档索引
-- `docs/01-system-concept-original.md` - 原始构思(原封不动)
-- `docs/02-optimized-framework.md` - **系统框架实现方案**(优化版)
-- `docs/03-execution-plan.md` - **执行步骤与事件计划**(无时间表)
-- `docs/04-minimize-human-review.md` - 尽可能少人工审核：设计与操作清单
-- `docs/05-project-handbook.md` - **项目手册**(新会话快速上手)
-
-### 接口合同
-
-- `contracts/00-overview.md` - 数据合同总览
-
-### 实现层文档
-
-- `product_facts/README.md` - **产品事实层**使用指南
-- `buildcores-open-db-cn/viewer/README.md` - Product Viewer详细文档
-
-## 进度概览
-
-### M0: Product Facts闭环 ✅ (已完成)
-
-- [x] Fork BuildCores OpenDB仓库
-- [x] 配置upstream子模块接入 (`open-db-upstream`)
-- [x] 创建产品索引构建脚本 (42,312产品 → 13MB JSON)
-- [x] Web Viewer (实时搜索/筛选)
-- [x] 文档完善
-
-**可交付成果**:
-- 可浏览的42K产品目录
-- 可编程调用的产品索引API
-- 自动更新机制
-
-### M1: Market Facts对接 (下一步)
-
-- [ ] 实现SKU对齐算法 (电商SKU → OpenDB ID)
-- [ ] 接入京东/淘宝/拼多多商品API
-- [ ] 构建market_facts数据表
-- [ ] 多源价格一致性验证
-
-### M0.1: 市场反哺产品事实 (已定义，待实现)
-
-- [ ] 建立 `product_candidate` 抽取与晋升门禁
-- [ ] 将中国市场增量事实写入 `buildcores-open-db-cn/open-db-cn/`
-- [ ] 与基础层归并到统一 `product_id`
-
-### M2-M4: 完整系统 (规划中)
-
-详见 `docs/00-PLAN.md`
-
-## 核心概念
-
-### 三层架构
-
-1. **Product Facts** (产品事实层)
-   - 稳定的产品身份 (`opendb_id`)
-   - 规格参数、兼容性边界
-   - 来源: OpenDB + 人工补充
-
-2. **Market Facts** (市场事实层)
-   - 实时价格、库存、促销
-   - 多渠道数据 (京东/淘宝/拼多多)
-   - 通过SKU对齐到产品ID
-
-3. **Industry Context** (产业上下文层)
-   - 成本信号、供应链事件
-   - 需求趋势、技术迭代
-   - 用于解释市场异常
-
-### SKU标准化
-
-```
-channel_sku (电商平台SKU) → 
-  ↓ (part_numbers匹配/名称模糊匹配)
-canonical_sku_id (内部规范SKU) → 
-  ↓ (多SKU聚合)
-product_id (OpenDB ID)
-```
-
-### 中国大陆双层产品事实
-
-1. 基础层：`buildcores-open-db-cn/open-db-upstream/open-db/`（上游来源）
-2. 增量层：`buildcores-open-db-cn/open-db-cn/`（中国市场自动补充+人工审核）
-3. 并集：两层合并后构成中国大陆视角产品事实全集
-
-## 快速链接
-
-- **查看产品**: http://localhost:8000/viewer/ (需先启动HTTP服务器)
-- **OpenDB Fork**: https://github.com/PerrinYong/buildcores-open-db-cn
-- **Upstream源**: https://github.com/buildcores/buildcores-open-db
-- **BuildCores官网**: https://buildcores.com/products
-
-## 贡献指南
-
-### 添加缺失产品
-
-1. 在 `buildcores-open-db-cn/open-db-cn/{Category}/` 创建新JSON文件
-2. 使用 `uuidgen` 生成新UUID作为文件名和 `opendb_id`
-3. 遵循对应品类的JSON Schema (`schemas/{Category}.schema.json`)
-4. 提交PR到我们的fork (不提交到upstream)
-
-### 改进SKU对齐算法
-
-详见 `docs/04-minimize-human-review.md` 中的自动化策略
-
-### 报告问题
-
-- 数据质量问题: 提issue到我们的OpenDB fork
-- 系统设计建议: 提issue到本仓库
+- 产品/研发：了解完整数据获取、处理、展示链路
+- 运维：按步骤执行每日更新，不需要会写代码
 
 ---
 
-**最后更新**: 2026-01-28  
-**当前数据规模**: 42,312个产品，23个品类  
-**下一个里程碑**: M1 - Market Facts对接 (SKU对齐)
+## 1. 一句话说明当前架构
+
+系统已经改成**离线流水线更新数据 + App 只读快照服务**：
+
+1) 每日离线任务更新产品事实和市场事实
+2) 更新完成后发布到 `var/pcfacts/releases/<release_id>/`
+3) 原子切换 `var/pcfacts/CURRENT`
+4) App 每日重启一次，读取最新快照
+
+App 运行时不再触发京东采集。
+
+---
+
+## 2. 完整数据获取、处理、显示流程
+
+## A) 产品事实层（Product Facts）
+
+### 数据来源
+
+- 上游基础层：`buildcores-open-db-cn/open-db-upstream/open-db/`
+- 中国增量层：`buildcores-open-db-cn/open-db-cn/`
+
+### 更新方式
+
+离线脚本：`buildcores-open-db-cn/scripts/sync_upstream.sh`
+
+- 更新 `open-db-upstream` 子模块指针
+- 不再 merge 上游到本仓 main
+
+### 处理方式
+
+构建脚本：`buildcores-open-db-cn/tools/build_product_facts.py`
+
+- 扫描基础层 + 中国增量层
+- 输出 `buildcores-open-db-cn/dist/product_facts/index.json`
+
+离线转换脚本：`data_pipeline/jobs/build_product_facts_sqlite.py`
+
+- 把 `index.json` 转成 `product_facts.sqlite`
+- 建立查询索引（category/name/manufacturer）
+
+### 发布产物
+
+- `var/pcfacts/releases/<release_id>/product_facts.sqlite`
+- `var/pcfacts/releases/<release_id>/manifest.json`
+- `var/pcfacts/CURRENT`（当前生效版本指针）
+
+---
+
+## B) 市场事实层（Market Facts, 京东联盟）
+
+### 数据来源
+
+- 京东联盟 API（通过 `sources/jd_union/` 封装）
+
+### 获取方式（离线，不走 App API）
+
+离线脚本：`data_pipeline/jobs/run_market_ingest.py`
+
+- 调用 `sources/jd_union/ingest.py`
+- 当前默认采集 `jingfen`（精选池）
+
+### 输出路径
+
+按天分区：
+
+- 原始快照：`market_facts/raw/jd_union/<YYYYMMDD>/`
+- 规范化结果：`market_facts/normalized/jd_union/<YYYYMMDD>/`
+
+规范化文件中包含候选字段：
+
+- `channel_sku`
+- `title`
+- `brand`
+- `category_hint`
+- `evidence_hash`
+
+---
+
+## C) App 后端如何读取数据
+
+后端目录：`apps/backend/`
+
+- `parts` 查询来自 `product_facts.sqlite`（只读）
+- 定位方式：读取 `var/pcfacts/CURRENT` -> 找到对应 release
+- 不再整库 JSON 全量加载到内存
+
+关键服务文件：
+
+- `apps/backend/app/services/product_catalog_service.py`
+- `apps/backend/app/core/config.py`
+
+---
+
+## D) App 前端如何显示
+
+前端目录：`apps/frontend/`
+
+- `/builder`：配置表 + 兼容性状态
+- `/pick/[category]`：品类选件并加入 build
+- `/build/[id]/prices`：价格页骨架
+
+前端调用后端 API，不直接读数据文件。
+
+---
+
+## 3. 目录总览（当前有效）
+
+```text
+PCComponentsMarket/
+├── apps/
+│   ├── backend/                      # FastAPI 服务（只读快照）
+│   └── frontend/                     # Next.js 前端
+├── data_pipeline/                    # 离线采集/处理/发布
+│   └── jobs/
+│       ├── run_daily_pipeline.py
+│       ├── run_market_ingest.py
+│       └── build_product_facts_sqlite.py
+├── buildcores-open-db-cn/            # 产品事实主仓（子仓）
+│   ├── open-db-upstream/open-db/
+│   ├── open-db-cn/
+│   ├── tools/build_product_facts.py
+│   └── scripts/sync_upstream.sh
+├── sources/jd_union/                 # 京东联盟调用与采集封装
+├── market_facts/                     # 市场事实落盘目录
+├── var/pcfacts/                      # 运行时发布目录（已加入 .gitignore）
+└── docs/                             # 计划、架构、流程文档
+```
+
+---
+
+## 4. 运维人员每日操作步骤（不懂代码版）
+
+下面是“每天一次”的标准操作。请严格按顺序执行。
+
+假设服务器系统是 Linux，项目路径为：`/opt/PCComponentsMarket`
+
+## 第 0 步：登录服务器
+
+```bash
+ssh <你的服务器用户名>@110.40.141.246
+```
+
+## 第 1 步：进入项目目录
+
+```bash
+cd /opt/PCComponentsMarket
+```
+
+## 第 2 步：更新项目代码（可选但建议）
+
+```bash
+git pull
+```
+
+预期：看到 `Already up to date.` 或有正常拉取日志。
+
+## 第 3 步：执行每日离线流水线（核心步骤）
+
+```bash
+python data_pipeline/jobs/run_daily_pipeline.py
+```
+
+这个命令会自动做以下事情：
+
+1. 更新上游产品数据子模块
+2. 重建产品索引 JSON
+3. 生成 `product_facts.sqlite`
+4. 尝试采集京东联盟市场数据（若密钥已配置）
+5. 生成新 release 的 `manifest.json`
+6. 切换 `var/pcfacts/CURRENT` 指向最新 release
+
+预期：最后输出 `release switched: <时间戳>`。
+
+## 第 4 步：检查是否生成新版本
+
+```bash
+cat var/pcfacts/CURRENT
+ls -la var/pcfacts/releases/$(cat var/pcfacts/CURRENT)
+```
+
+预期：目录下至少有：
+
+- `product_facts.sqlite`
+- `manifest.json`
+
+## 第 5 步：重启后端服务（每日一次）
+
+按你的服务管理方式执行其一：
+
+### 方案 A：systemd
+
+```bash
+sudo systemctl restart pcfacts-backend
+sudo systemctl status pcfacts-backend --no-pager
+```
+
+### 方案 B：supervisor
+
+```bash
+sudo supervisorctl restart pcfacts-backend
+sudo supervisorctl status pcfacts-backend
+```
+
+预期：服务状态为 `active/running`。
+
+## 第 6 步：健康检查
+
+```bash
+curl http://127.0.0.1:8080/health
+```
+
+预期返回：
+
+```json
+{"status":"ok","env":"..."}
+```
+
+## 第 7 步：前端抽查
+
+在浏览器访问：
+
+- `https://pcfacts.cn/`
+- `https://pcfacts.cn/builder`
+
+确认页面可以打开，选件页面可进入。
+
+---
+
+## 5. 运维异常处理（一步一步）
+
+## 情况 A：第 3 步失败（流水线报错）
+
+1. 不要重启服务（保持旧版本在线）
+2. 先查看当前在线版本：
+
+```bash
+cat var/pcfacts/CURRENT
+```
+
+3. 记录报错并联系研发
+
+说明：未切换 `CURRENT` 时，线上仍使用旧版本，不会因采集失败中断服务。
+
+## 情况 B：重启后后端起不来
+
+1. 回退到上一个版本（需要知道上一个 release_id）
+2. 手动写回 `CURRENT` 后重启
+
+示例：
+
+```bash
+echo <上一个release_id> > var/pcfacts/CURRENT
+sudo systemctl restart pcfacts-backend
+```
+
+3. 再做健康检查
+
+```bash
+curl http://127.0.0.1:8080/health
+```
+
+## 情况 C：京东联盟采集失败
+
+常见原因：`JD_UNION_APP_KEY / JD_UNION_APP_SECRET` 未配置或失效。
+
+处理：
+
+1. 产品事实发布仍可成功，不影响基础选件功能
+2. 检查环境变量配置
+3. 联系研发更新密钥
+
+---
+
+## 6. 首次部署时需要研发/运维共同确认
+
+1. Python 版本与依赖安装完成
+2. 后端服务管理（systemd 或 supervisor）已配置
+3. `var/pcfacts/` 目录有写权限
+4. 京东联盟密钥仅保存在服务器环境变量（不要写入仓库）
+5. HTTPS 与域名 `pcfacts.cn` 正常
+
+---
+
+## 7. 常用命令速查
+
+```bash
+# 每日离线更新
+python data_pipeline/jobs/run_daily_pipeline.py
+
+# 仅跑京东采集
+python data_pipeline/jobs/run_market_ingest.py --elite-id 1 --page-index 1 --page-size 50
+
+# 后端本地启动（研发）
+cd apps/backend && uvicorn app.main:app --reload --port 8080
+
+# 前端本地启动（研发）
+cd apps/frontend && npm run dev
+```
+
+---
+
+## 8. 关键文档入口
+
+- `docs/00-PLAN.md`：主计划（最高优先级）
+- `docs/06-web-fullstack-rnd-plan.md`：Web 前后端研发计划
+- `docs/07-current-architecture-and-dataflow.md`：当前框架与数据流程（技术详版）
+- `docs/05-project-handbook.md`：新会话快速上手

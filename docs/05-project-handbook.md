@@ -103,6 +103,8 @@
 - 架构细节：`docs/02-optimized-framework.md`
 - 执行拆解：`docs/03-execution-plan.md`
 - 低人工审核策略：`docs/04-minimize-human-review.md`
+- Web 前后端研发计划：`docs/06-web-fullstack-rnd-plan.md`
+- 当前工程框架与数据流程：`docs/07-current-architecture-and-dataflow.md`
 
 ---
 
@@ -126,7 +128,7 @@
 
 - `M0` 产品事实闭环：已完成
 - `M0` 架构清理：已完成（移除重复 `open-db`，仅保留双层模型）
-- `M0.1` 市场反哺产品事实：规则设计完成，工程待落地
+- `M0.1` 市场反哺产品事实：进行中（已落地 JD Union 客户端 + Web 初始框架 + 离线流水线）
 - `M1` 市场事实最小闭环：未开始
 - `M2-M4`：未开始
 
