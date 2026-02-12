@@ -21,13 +21,22 @@ cd /opt/PCCorner
 APP_USER=nginx bash deploy/pccorner_bootstrap.sh
 ```
 
-Install Nginx site config:
+Install Nginx site config (HTTPS with SSL certificates):
 
 ```bash
 sudo cp deploy/nginx/pccorner.conf /etc/nginx/conf.d/pccorner.conf
 sudo nginx -t
 sudo systemctl reload nginx
 ```
+
+**Prerequisites:**
+- SSL certificates must be present at:
+  - `/etc/ssl/pem/pcfacts.cn.pem` (certificate)
+  - `/etc/ssl/pem/pcfacts.cn.key` (private key)
+- The nginx config will:
+  - Redirect HTTP (port 80) to HTTPS
+  - Serve HTTPS (port 443) with TLS 1.2/1.3
+  - Apply modern security headers (HSTS, X-Frame-Options, etc.)
 
 ## One-click build + deploy
 
