@@ -16,7 +16,7 @@ pilotdeck:
 status:
   lifecycle: "development"
   priority: "high"
-  progress: 70
+  progress: 80
   tags:
     - "data-pipeline"
     - "product-catalog"
@@ -30,6 +30,8 @@ status:
     - "app-readonly-snapshot"
     - "https-deployment"
     - "ssl-certificates"
+    - "dynamic-path-detection"
+    - "deployment-automation"
 
 current_phase:
   milestone: "M0.1"
@@ -88,9 +90,9 @@ next_steps:
       - "Generate daily_aggregate + daily_report"
 
 sync_state:
-  last_sync_at: "2026-02-12T08:59:30Z"
-  last_run_id: "run-ba52d29c"
-  sync_version: 5
+  last_sync_at: "2026-02-12T14:10:42Z"
+  last_run_id: "run-3db7d70"
+  sync_version: 6
   sync_status: "remote_synced_without_token"
   missing_credentials: []
   note: "Remote sync succeeded with empty credential fields in current server mode."
@@ -228,3 +230,24 @@ activity_log:
       - "deploy/README.md"
     impact: "Production deployment now serves over HTTPS with modern security standards"
     agent: "sisyphus"
+
+  - timestamp: "2026-02-12T14:10:42Z"
+    event_type: "deployment_upgrade"
+    milestone: "M0.1"
+    description: "Deployment scripts now auto-detect project directory, removing hardcoded paths"
+    changes:
+      before:
+        path_handling: "hardcoded /opt/PCCorner in all deployment scripts"
+        systemd_units: "hardcoded paths in service files"
+        portability: "scripts fail if project not at /opt/PCCorner"
+      after:
+        path_handling: "auto-detect from script location via SCRIPT_DIR/PROJECT_DIR"
+        systemd_units: "paths replaced via sed during installation"
+        portability: "works at any location (e.g., /root/PCPartInsights-cn)"
+    files_updated:
+      - "deploy/pccorner_bootstrap.sh"
+      - "deploy/pccorner_deploy.sh"
+    impact: "Deployment scripts now portable and work regardless of installation path"
+    agent: "sisyphus"
+    commit: "3db7d70"
+
