@@ -4,12 +4,14 @@ set -euo pipefail
 # One-click build + deploy for StoneHeart's PCCorner
 # Target host example: 110.40.141.246
 
-PROJECT_DIR="${PROJECT_DIR:-/opt/PCCorner}"
+# Detect project directory from script location
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="${PROJECT_DIR:-$(dirname "$SCRIPT_DIR")}"
 DATA_ROOT="${PCFACTS_DATA_ROOT:-/var/lib/pccorner/data}"
 BACKEND_SERVICE="${BACKEND_SERVICE:-pccorner-backend}"
 FRONTEND_SERVICE="${FRONTEND_SERVICE:-pccorner-frontend}"
 
-echo "[1/8] Enter project directory"
+echo "[1/8] Using project directory: $PROJECT_DIR"
 cd "$PROJECT_DIR"
 
 echo "[2/8] Pull latest code"
