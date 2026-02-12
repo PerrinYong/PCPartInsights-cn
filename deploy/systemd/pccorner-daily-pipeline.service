@@ -1,0 +1,13 @@
+[Unit]
+Description=PCCorner Daily Offline Pipeline
+After=network.target
+
+[Service]
+Type=oneshot
+User=www-data
+WorkingDirectory=/opt/PCCorner
+Environment=PCFACTS_DATA_ROOT=/var/lib/pccorner/data
+Environment=JD_UNION_APP_KEY=
+Environment=JD_UNION_APP_SECRET=
+Environment=JD_UNION_ACCESS_TOKEN=
+ExecStart=/usr/bin/python3 /opt/PCCorner/data_pipeline/jobs/run_daily_pipeline.py --restart-cmd "systemctl restart pccorner-backend"

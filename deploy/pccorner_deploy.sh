@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# One-click build + deploy for StoneHeart's PCCorner
+# Target host example: 110.40.141.246
+
+PROJECT_DIR="${PROJECT_DIR:-/opt/PCCorner}"
+DATA_ROOT="${PCFACTS_DATA_ROOT:-/var/lib/pccorner/data}"
+BACKEND_SERVICE="${BACKEND_SERVICE:-pccorner-backend}"
+FRONTEND_SERVICE="${FRONTEND_SERVICE:-pccorner-frontend}"
+
+echo "[1/8] Enter project directory"
+cd "$PROJECT_DIR"
+
+echo "[2/8] Pull latest code"
+git pull
+
+echo "[3/8] Prepare backend env"
+python -m venv "PCCorner/backend/.venv"
+source "PCCorner/backend/.venv/bin/activate"
+pip install --upgrade pip
+pip install -e "PCCorner/backend"
+deactivate
+
+echo "[4/8] Build frontend"
+cd "PCCorner/frontend"
+npm ci
+npm run build
+cd "$PROJECT_DIR"
+
+echo "[5/8] Ensure data root exists"
+mkdir -p "$DATA_ROOT/releases"
+
+echo "[6/8] Run daily pipeline to publish fresh snapshot"
+PCFACTS_DATA_ROOT="$DATA_ROOT" python data_pipeline/jobs/run_daily_pipeline.py
+
+echo "[7/8] Restart backend/frontend services"
+sudo systemctl restart "$BACKEND_SERVICE"
+sudo systemctl restart "$FRONTEND_SERVICE"
+
+echo "[8/8] Health checks"
+curl -fsS http://127.0.0.1:8080/health
+curl -I -fsS http://127.0.0.1:3000
+
+echo "Deploy completed."

@@ -1,0 +1,57 @@
+# PCCorner Deployment
+
+StoneHeart's PCCorner deployment scripts for cloud server `110.40.141.246` with domain `pcfacts.cn`.
+
+## Directory assumptions
+
+- Project path: `/opt/PCCorner`
+- Runtime data path: `/var/lib/pccorner/data`
+
+## One-time bootstrap
+
+```bash
+cd /opt/PCCorner
+bash deploy/pccorner_bootstrap.sh
+```
+
+Install Nginx site config:
+
+```bash
+sudo cp deploy/nginx/pccorner.conf /etc/nginx/conf.d/pccorner.conf
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+## One-click build + deploy
+
+```bash
+cd /opt/PCCorner
+bash deploy/pccorner_deploy.sh
+```
+
+This script will:
+
+1. `git pull`
+2. Build backend virtual env and dependencies
+3. Build frontend production bundle
+4. Run daily offline pipeline
+5. Restart backend/frontend services
+6. Run health checks
+
+## Daily pipeline scheduling
+
+Enabled by `pccorner-daily-pipeline.timer`.
+
+Check status:
+
+```bash
+systemctl status pccorner-daily-pipeline.timer --no-pager
+```
+
+## Runtime data files
+
+- `PCFACTS_DATA_ROOT=/var/lib/pccorner/data`
+- `CURRENT` pointer: `/var/lib/pccorner/data/CURRENT`
+- release snapshots: `/var/lib/pccorner/data/releases/<release_id>/product_facts.sqlite`
+
+This location is intentionally outside repository for safe deploy/rollback and to avoid accidental git pollution.
