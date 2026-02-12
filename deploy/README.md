@@ -14,6 +14,13 @@ cd /opt/PCCorner
 bash deploy/pccorner_bootstrap.sh
 ```
 
+If your server does not use `www-data` (for example CentOS often uses `nginx`), pass app user explicitly:
+
+```bash
+cd /opt/PCCorner
+APP_USER=nginx bash deploy/pccorner_bootstrap.sh
+```
+
 Install Nginx site config:
 
 ```bash
