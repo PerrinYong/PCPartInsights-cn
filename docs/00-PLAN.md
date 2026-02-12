@@ -89,8 +89,8 @@
 
 当前已完成（M0.1-2 Web 初步框架）：
 
-- `apps/backend/` FastAPI 初始框架与 API 骨架
-- `apps/frontend/` Next.js 初始框架与核心页面路由
+- `PCCorner/backend/` FastAPI 初始框架与 API 骨架
+- `PCCorner/frontend/` Next.js 初始框架与核心页面路由
 - `docs/06-web-fullstack-rnd-plan.md` 已定义前后端详细研发计划
 
 当前已完成（M0.1-3 异步数据架构调整）：

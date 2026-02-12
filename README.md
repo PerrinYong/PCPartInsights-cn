@@ -1,5 +1,7 @@
 # PCComponentsMarket
 
+StoneHeart's PCCorner（简称 PCCorner）工程仓库。
+
 PC 零件产品库与市场行情系统（中国大陆优先）。
 
 本 README 面向两类读者：
@@ -14,8 +16,8 @@ PC 零件产品库与市场行情系统（中国大陆优先）。
 系统已经改成**离线流水线更新数据 + App 只读快照服务**：
 
 1) 每日离线任务更新产品事实和市场事实
-2) 更新完成后发布到 `var/pcfacts/releases/<release_id>/`
-3) 原子切换 `var/pcfacts/CURRENT`
+2) 更新完成后发布到快照目录（生产推荐：`/var/lib/pccorner/data/releases/<release_id>/`）
+3) 原子切换当前指针（生产推荐：`/var/lib/pccorner/data/CURRENT`）
 4) App 每日重启一次，读取最新快照
 
 App 运行时不再触发京东采集。
@@ -52,9 +54,9 @@ App 运行时不再触发京东采集。
 
 ### 发布产物
 
-- `var/pcfacts/releases/<release_id>/product_facts.sqlite`
-- `var/pcfacts/releases/<release_id>/manifest.json`
-- `var/pcfacts/CURRENT`（当前生效版本指针）
+- `${PCFACTS_DATA_ROOT}/releases/<release_id>/product_facts.sqlite`
+- `${PCFACTS_DATA_ROOT}/releases/<release_id>/manifest.json`
+- `${PCFACTS_DATA_ROOT}/CURRENT`（当前生效版本指针）
 
 ---
 
@@ -88,9 +90,9 @@ App 运行时不再触发京东采集。
 
 ---
 
-## C) App 后端如何读取数据
+## C) PCCorner 后端如何读取数据
 
-后端目录：`apps/backend/`
+后端目录：`PCCorner/backend/`
 
 - `parts` 查询来自 `product_facts.sqlite`（只读）
 - 定位方式：读取 `var/pcfacts/CURRENT` -> 找到对应 release
@@ -98,14 +100,14 @@ App 运行时不再触发京东采集。
 
 关键服务文件：
 
-- `apps/backend/app/services/product_catalog_service.py`
-- `apps/backend/app/core/config.py`
+- `PCCorner/backend/app/services/product_catalog_service.py`
+- `PCCorner/backend/app/core/config.py`
 
 ---
 
-## D) App 前端如何显示
+## D) PCCorner 前端如何显示
 
-前端目录：`apps/frontend/`
+前端目录：`PCCorner/frontend/`
 
 - `/builder`：配置表 + 兼容性状态
 - `/pick/[category]`：品类选件并加入 build
@@ -119,7 +121,7 @@ App 运行时不再触发京东采集。
 
 ```text
 PCComponentsMarket/
-├── apps/
+├── PCCorner/
 │   ├── backend/                      # FastAPI 服务（只读快照）
 │   └── frontend/                     # Next.js 前端
 ├── data_pipeline/                    # 离线采集/处理/发布
@@ -134,7 +136,7 @@ PCComponentsMarket/
 │   └── scripts/sync_upstream.sh
 ├── sources/jd_union/                 # 京东联盟调用与采集封装
 ├── market_facts/                     # 市场事实落盘目录
-├── var/pcfacts/                      # 运行时发布目录（已加入 .gitignore）
+├── /var/lib/pccorner/data/           # 生产运行时数据目录（仓库外）
 └── docs/                             # 计划、架构、流程文档
 ```
 
@@ -144,7 +146,10 @@ PCComponentsMarket/
 
 下面是“每天一次”的标准操作。请严格按顺序执行。
 
-假设服务器系统是 Linux，项目路径为：`/opt/PCComponentsMarket`
+假设服务器系统是 Linux：
+
+- 项目路径：`/opt/PCCorner`
+- 数据目录：`/var/lib/pccorner/data`
 
 ## 第 0 步：登录服务器
 
@@ -155,7 +160,7 @@ ssh <你的服务器用户名>@110.40.141.246
 ## 第 1 步：进入项目目录
 
 ```bash
-cd /opt/PCComponentsMarket
+cd /opt/PCCorner
 ```
 
 ## 第 2 步：更新项目代码（可选但建议）
@@ -169,7 +174,7 @@ git pull
 ## 第 3 步：执行每日离线流水线（核心步骤）
 
 ```bash
-python data_pipeline/jobs/run_daily_pipeline.py
+PCFACTS_DATA_ROOT=/var/lib/pccorner/data python data_pipeline/jobs/run_daily_pipeline.py
 ```
 
 这个命令会自动做以下事情：
@@ -186,8 +191,8 @@ python data_pipeline/jobs/run_daily_pipeline.py
 ## 第 4 步：检查是否生成新版本
 
 ```bash
-cat var/pcfacts/CURRENT
-ls -la var/pcfacts/releases/$(cat var/pcfacts/CURRENT)
+cat /var/lib/pccorner/data/CURRENT
+ls -la /var/lib/pccorner/data/releases/$(cat /var/lib/pccorner/data/CURRENT)
 ```
 
 预期：目录下至少有：
@@ -202,15 +207,15 @@ ls -la var/pcfacts/releases/$(cat var/pcfacts/CURRENT)
 ### 方案 A：systemd
 
 ```bash
-sudo systemctl restart pcfacts-backend
-sudo systemctl status pcfacts-backend --no-pager
+sudo systemctl restart pccorner-backend
+sudo systemctl status pccorner-backend --no-pager
 ```
 
 ### 方案 B：supervisor
 
 ```bash
-sudo supervisorctl restart pcfacts-backend
-sudo supervisorctl status pcfacts-backend
+sudo supervisorctl restart pccorner-backend
+sudo supervisorctl status pccorner-backend
 ```
 
 预期：服务状态为 `active/running`。
@@ -261,8 +266,8 @@ cat var/pcfacts/CURRENT
 示例：
 
 ```bash
-echo <上一个release_id> > var/pcfacts/CURRENT
-sudo systemctl restart pcfacts-backend
+echo <上一个release_id> > /var/lib/pccorner/data/CURRENT
+sudo systemctl restart pccorner-backend
 ```
 
 3. 再做健康检查
@@ -287,7 +292,7 @@ curl http://127.0.0.1:8080/health
 
 1. Python 版本与依赖安装完成
 2. 后端服务管理（systemd 或 supervisor）已配置
-3. `var/pcfacts/` 目录有写权限
+3. `/var/lib/pccorner/data` 目录有写权限
 4. 京东联盟密钥仅保存在服务器环境变量（不要写入仓库）
 5. HTTPS 与域名 `pcfacts.cn` 正常
 
@@ -297,17 +302,32 @@ curl http://127.0.0.1:8080/health
 
 ```bash
 # 每日离线更新
-python data_pipeline/jobs/run_daily_pipeline.py
+PCFACTS_DATA_ROOT=/var/lib/pccorner/data python data_pipeline/jobs/run_daily_pipeline.py
 
 # 仅跑京东采集
 python data_pipeline/jobs/run_market_ingest.py --elite-id 1 --page-index 1 --page-size 50
 
 # 后端本地启动（研发）
-cd apps/backend && uvicorn app.main:app --reload --port 8080
+cd PCCorner/backend && uvicorn app.main:app --reload --port 8080
 
 # 前端本地启动（研发）
-cd apps/frontend && npm run dev
+cd PCCorner/frontend && npm run dev
 ```
+
+### 云服务器一键部署（推荐）
+
+```bash
+cd /opt/PCCorner
+bash deploy/pccorner_deploy.sh
+```
+
+该脚本已内置衔接顺序：
+
+1. 拉取最新代码
+2. 构建 PCCorner backend/frontend
+3. 执行 `run_daily_pipeline.py` 生成新快照数据库
+4. 重启 `pccorner-backend` 与 `pccorner-frontend`
+5. 健康检查
 
 ---
 

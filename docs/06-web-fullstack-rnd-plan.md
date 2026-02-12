@@ -1,6 +1,6 @@
 # Web Fullstack RnD Plan (pcfacts.cn)
 
-This document defines the execution plan for frontend/backend development of pcfacts.cn.
+This document defines the execution plan for StoneHeart's PCCorner (pcfacts.cn).
 
 Scope is aligned with:
 
@@ -149,7 +149,7 @@ Done when:
 
 This iteration delivers:
 
-- Optimized project structure with `apps/backend` and `apps/frontend`
+- Optimized project structure with `PCCorner/backend` and `PCCorner/frontend`
 - FastAPI initial service skeleton
 - Next.js initial page skeleton
 - Updated root docs and index references

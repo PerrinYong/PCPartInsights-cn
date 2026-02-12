@@ -16,8 +16,8 @@
 
 - `buildcores-open-db-cn/`：产品事实主仓（子仓）
 - `sources/`：外部数据源集成（当前已接 JD Union）
-- `apps/backend/`：FastAPI 后端
-- `apps/frontend/`：Next.js 前端
+- `PCCorner/backend/`：FastAPI 后端
+- `PCCorner/frontend/`：Next.js 前端
 - `data_pipeline/`：离线数据采集与发布流水线
 - `market_facts/`：市场事实数据目录（raw/normalized 等）
 - `docs/`：架构、计划、流程文档
@@ -140,16 +140,16 @@ CI 校验：`buildcores-open-db-cn/.github/workflows/sync-upstream.yml`
 
 ## 5. App 后端数据获取方式
 
-后端代码根：`apps/backend/app/`
+后端代码根：`PCCorner/backend/app/`
 
 ### 5.1 产品数据读取
 
-服务：`apps/backend/app/services/product_catalog_service.py`
+服务：`PCCorner/backend/app/services/product_catalog_service.py`
 
 - 默认从发布快照读取 SQLite（只读，不全量入内存）
 - 读取定位：
-  - `var/pcfacts/CURRENT`
-  - `var/pcfacts/releases/<release_id>/product_facts.sqlite`
+  - `${PCFACTS_DATA_ROOT}/CURRENT`
+  - `${PCFACTS_DATA_ROOT}/releases/<release_id>/product_facts.sqlite`
 - 提供分页、按类目过滤、关键词过滤
 - API：
   - `GET /api/v1/parts`
@@ -157,7 +157,7 @@ CI 校验：`buildcores-open-db-cn/.github/workflows/sync-upstream.yml`
 
 ### 5.2 配置单数据
 
-服务：`apps/backend/app/services/build_service.py`
+服务：`PCCorner/backend/app/services/build_service.py`
 
 - 当前为内存态存储（MVP 阶段）
 - API：
@@ -222,9 +222,9 @@ CI 校验：`buildcores-open-db-cn/.github/workflows/sync-upstream.yml`
 流程 C：每日发布与 App 重启
 
 1. 定时任务运行 `data_pipeline/jobs/run_daily_pipeline.py`
-2. 构建 `var/pcfacts/releases/<release_id>/product_facts.sqlite`
+2. 构建 `${PCFACTS_DATA_ROOT}/releases/<release_id>/product_facts.sqlite`
 3. 写 `manifest.json`
-4. 原子更新 `var/pcfacts/CURRENT`
+4. 原子更新 `${PCFACTS_DATA_ROOT}/CURRENT`
 5. 触发 App 每日重启，加载新快照
 
 ---
