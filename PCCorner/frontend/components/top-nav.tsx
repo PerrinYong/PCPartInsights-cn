@@ -4,7 +4,7 @@ export function TopNav() {
   return (
     <header className="topnav">
       <div className="container topnav-inner">
-        <div className="brand">PCFACTS.CN</div>
+        <div className="brand">StoneHeart&apos;s PCCorner</div>
         <nav className="nav-links">
           <Link href="/builder">Builder</Link>
           <Link href="/pick/cpu">Products</Link>

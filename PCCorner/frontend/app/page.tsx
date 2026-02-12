@@ -5,7 +5,7 @@ export default function HomePage() {
     <main>
       <section className="hero">
         <div className="container">
-          <h1>Build Better PCs with Market Facts</h1>
+          <h1>StoneHeart&apos;s PCCorner</h1>
           <p>Product facts + compatibility + merchant prices + JD Union compliant links.</p>
         </div>
       </section>

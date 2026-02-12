@@ -1,11 +1,11 @@
-# Backend (FastAPI)
+# PCCorner Backend (FastAPI)
 
-Initial backend service for pcfacts.cn.
+Backend service for StoneHeart's PCCorner (`pcfacts.cn`).
 
 ## Run (dev)
 
 ```bash
-cd apps/backend
+cd PCCorner/backend
 python -m venv .venv
 .venv\Scripts\activate
 pip install -e .

@@ -3,8 +3,8 @@ import { TopNav } from "@/components/top-nav"
 import "./globals.css"
 
 export const metadata: Metadata = {
-  title: "PCFACTS.CN",
-  description: "China-first PC parts builder and market intelligence"
+  title: "StoneHeart's PCCorner",
+  description: "PCCorner: China-first PC parts builder and market intelligence"
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

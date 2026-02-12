@@ -1,11 +1,11 @@
-# Frontend (Next.js)
+# PCCorner Frontend (Next.js)
 
-Initial frontend for pcfacts.cn.
+Frontend service for StoneHeart's PCCorner (`pcfacts.cn`).
 
 ## Run (dev)
 
 ```bash
-cd apps/frontend
+cd PCCorner/frontend
 npm install
 npm run dev
 ```
