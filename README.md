@@ -536,4 +536,5 @@ bash deploy/pccorner_deploy.sh
 - `docs/00-PLAN.md`：主计划（最高优先级）
 - `docs/06-web-fullstack-rnd-plan.md`：Web 前后端研发计划
 - `docs/07-current-architecture-and-dataflow.md`：当前框架与数据流程（技术详版）
+- `docs/08-pccorner-progress-and-plan.md`：PCCorner 研发进度、上线判断与后续计划
 - `docs/05-project-handbook.md`：新会话快速上手

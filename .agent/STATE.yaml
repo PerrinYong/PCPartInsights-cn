@@ -1,0 +1,22 @@
+schema_version: 1
+
+execution:
+  run_status: "running" # running|success|failed|cancelled
+  active_step_id: "S5"
+  last_checkpoint: "CP-20260224-deploy-entry-and-plan-aligned"
+  blockers: []
+  next_actions:
+    - "Implement persistent build storage (PostgreSQL) replacing in-memory build service"
+    - "Implement real compatibility engine and replace compatibility skeleton response"
+    - "Connect prices API to normalized market facts with merchant-level aggregation"
+    - "Add M1 mapping/review queue endpoints and minimum daily report output"
+
+sync:
+  mode: "local_only" # local_only|remote_preferred|remote_required
+  last_sync_result: "success" # not_started|success|partial|failed
+  last_sync_checkpoint: "CP-20260224-deploy-entry-and-plan-aligned"
+  remote_ids:
+    project_id: null
+    run_id: null
+    event_id: null
+  errors: []

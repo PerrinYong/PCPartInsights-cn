@@ -1,0 +1,52 @@
+schema_version: 1
+
+plan:
+  current_cycle: 3
+  current_step_id: "S5"
+  objective: "Move from deployable MVP shell to M1 market-facts minimum closed loop"
+  success_criteria:
+    - "M1 mapping/review/report minimum path is executable"
+    - "Runtime compatibility and price endpoints are connected to real logic"
+    - "Online status communication distinguishes deployability and feature completeness"
+
+steps:
+  - id: "S1"
+    title: "Audit current codebase and runtime boundaries"
+    status: "done" # todo|doing|done|blocked
+    depends_on: []
+    acceptance:
+      - "Implemented endpoints/pages/pipeline/deploy assets are enumerated"
+      - "Data sources and current readiness are evidence-backed"
+
+  - id: "S2"
+    title: "Refresh .agent execution scaffold to match real architecture"
+    status: "done"
+    depends_on: ["S1"]
+    acceptance:
+      - "PROJECT/ARCHITECTURE/STATE/HANDOFF/MEMORY are synchronized"
+      - "No template placeholders remain in active execution context"
+
+  - id: "S3"
+    title: "Deliver one-click deploy entry and clear runbook"
+    status: "done"
+    depends_on: ["S2"]
+    acceptance:
+      - "Single command can bootstrap and deploy runtime services"
+      - "Operator guide covers first deploy and daily deploy"
+
+  - id: "S4"
+    title: "Define next milestone plan from current progress"
+    status: "done"
+    depends_on: ["S3"]
+    acceptance:
+      - "Roadmap clearly separates online-ready vs pending capability"
+      - "M1->M2 checkpoints and completion signals are explicit"
+
+  - id: "S5"
+    title: "Implement M1 minimum market closed loop"
+    status: "doing"
+    depends_on: ["S4"]
+    acceptance:
+      - "listing->product mapping minimum path can run for one category"
+      - "low-confidence records are queryable via review queue"
+      - "daily machine-readable report can be generated from mapped records"

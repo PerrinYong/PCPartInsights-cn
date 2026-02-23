@@ -1,0 +1,45 @@
+# Project Charter
+
+## Identity
+
+- Project ID: `pcpartinsights-cn`
+- Product Name: `PCCorner`
+- Repository: `PerrinYong/PCPartInsights-cn`
+
+## Objective
+
+Deliver a China-first PC build decision platform powered by offline data pipelines and read-only runtime snapshots:
+
+1. Stable product facts from OpenDB upstream + CN incremental layer.
+2. Continuous market ingest from compliant sources (currently JD Union).
+3. Web product (backend + frontend) that exposes builder, part picker, and pricing workflow skeleton.
+4. Progressive evolution to full market alignment, pricing intelligence, and deploy-ready operations.
+
+## Current Product Scope
+
+### Implemented now
+
+- Backend runtime API in `PCCorner/backend` (health, parts, build CRUD, compatibility/prices skeleton).
+- Frontend runtime pages in `PCCorner/frontend` (`/`, `/builder`, `/pick/[category]`, `/build/[id]`, `/build/[id]/prices`, policy/contact pages).
+- Offline publish pipeline in `data_pipeline/jobs/run_daily_pipeline.py` generating release snapshots and atomically switching `CURRENT`.
+- Linux deployment scripts in `deploy/` for bootstrap + deploy + systemd timer wiring.
+
+### Not complete yet
+
+- Persistent build storage (currently in-memory only).
+- Real compatibility rule engine (current endpoint returns empty issues + placeholder wattage).
+- Real merchant price aggregation in runtime API.
+- Full market facts identity mapping and report-generation production loop.
+
+## Constraints
+
+- Compliance-first source strategy (official/authorized APIs first).
+- Product facts and market facts remain semantically isolated.
+- Runtime app must not trigger live ingest in request path.
+- All conclusion-level outputs must remain traceable to source snapshot and rule version.
+
+## Quality Bar
+
+- Any behavior change requires local deterministic verification path.
+- `.agent` state must track real execution step and checkpoint.
+- Plan/status updates are step/checkpoint based, not date-estimate based.

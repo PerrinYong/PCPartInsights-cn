@@ -1,0 +1,43 @@
+schema_version: 1
+
+project:
+  id: "pcpartinsights-cn"
+  name: "PCCorner"
+  repo: "github.com/PerrinYong/PCPartInsights-cn"
+
+status:
+  lifecycle: "in-progress" # planning|in-progress|paused|completed|cancelled
+  priority: "high" # low|medium|high|urgent
+  progress: 58 # 0..100
+  tags: ["pccorner", "m0-complete", "m1-in-progress", "deployable-mvp"]
+
+summary:
+  goal: "Deliver deployable PCCorner MVP while completing market mapping, compatibility, and pricing intelligence loops"
+  acceptance:
+    - "Offline product snapshot pipeline remains stable and auditable"
+    - "PCCorner backend/frontend can be deployed and health-checked on Linux"
+    - "M1 market loop (mapping/review/report) has runnable minimum path"
+
+milestones:
+  - name: "M0 Product facts baseline"
+    status: "done" # todo|doing|done|blocked
+  - name: "M0.1 Web skeleton and offline pipeline decoupling"
+    status: "done" # todo|doing|done|blocked
+  - name: "M1 Market facts minimum loop"
+    status: "doing" # todo|doing|done|blocked
+  - name: "M2 Distribution and anomaly layer"
+    status: "todo" # todo|doing|done|blocked
+
+activity_log:
+  - "Aligned .agent scaffold with current architecture and progress"
+  - "Confirmed online MVP deployability boundaries and functional gaps"
+  - "Added one-click deployment wrapper and operator runbook"
+
+sync_state:
+  sync_status: "local_only" # not_started|local_only|remote_synced|remote_sync_failed
+  last_sync_at: null
+  last_sync_result: "success" # not_started|success|partial|failed
+  resolved_project_id: null
+  last_run_id: null
+  last_event_id: null
+  errors: []
