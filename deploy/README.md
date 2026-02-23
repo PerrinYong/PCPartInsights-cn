@@ -45,6 +45,15 @@ cd /opt/PCCorner
 bash deploy/pccorner_deploy.sh
 ```
 
+Unified one-click entry (first deploy + daily deploy):
+
+```bash
+cd /opt/PCCorner
+bash deploy/pccorner_oneclick.sh
+```
+
+More examples: `deploy/ONE_CLICK.md`
+
 This script will:
 
 1. `git pull`
