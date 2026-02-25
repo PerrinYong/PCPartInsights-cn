@@ -25,6 +25,18 @@ Design goal:
   - generate deterministic daily machine report
   - output promotion candidates for product-facts feedback
 
+## Ingest profile (S6.1)
+
+`run_market_ingest.py` now supports profile-based multi-elite ingest to reduce mixed-category noise:
+
+- `--ingest-profile pc_core --pc-only`
+  - fetches multiple jingfen pools for PC-focused coverage
+  - applies PC-related whitelist filter before writing normalized artifacts
+
+Daily pipeline supports the same strategy:
+
+- `--market-ingest-profile pc_core --market-pc-only`
+
 ## Runtime data root
 
 Default: `var/pcfacts/`

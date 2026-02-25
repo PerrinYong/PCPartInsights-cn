@@ -8,6 +8,23 @@ from .apis import goods_jingfen_query, goods_query
 from .client import JdUnionClient, JdUnionConfig
 
 
+JINGFEN_PROFILE_ELITES: Dict[str, List[int]] = {
+    # conservative default for PC core parts noise reduction
+    "pc_core": [1, 15, 22],
+    # broad fallback that keeps old behavior semantics near elite=1
+    "default": [1],
+}
+
+
+def resolve_jingfen_profile_elites(profile: str, elite_id: int) -> List[int]:
+    key = (profile or "").strip().lower()
+    if key in JINGFEN_PROFILE_ELITES:
+        return list(JINGFEN_PROFILE_ELITES[key])
+    if elite_id > 0:
+        return [elite_id]
+    return list(JINGFEN_PROFILE_ELITES["default"])
+
+
 def ingest_jingfen_to_paths(
     raw_dir: Path,
     normalized_dir: Path,
@@ -60,6 +77,102 @@ def ingest_jingfen_to_paths(
         "listings": len(listings),
         "offers": len(offers),
         "extracted_candidates": len(candidates),
+    }
+
+
+def ingest_jingfen_multi_to_paths(
+    raw_dir: Path,
+    normalized_dir: Path,
+    elite_ids: List[int],
+    page_index: int,
+    page_size: int,
+    pc_only: bool = True,
+) -> Dict[str, Any]:
+    config = JdUnionConfig.from_env()
+    client = JdUnionClient(config)
+
+    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    normalized_dir.mkdir(parents=True, exist_ok=True)
+
+    all_listings: Dict[str, Dict[str, Any]] = {}
+    all_offers: Dict[str, Dict[str, Any]] = {}
+    all_candidates: Dict[str, Dict[str, Any]] = {}
+    raw_paths: List[str] = []
+    fetched_elites: List[int] = []
+
+    for elite_id in elite_ids:
+        payload = goods_jingfen_query(
+            client,
+            elite_id=elite_id,
+            page_index=page_index,
+            page_size=page_size,
+        )
+        file_base = "jingfen_e{}_p{}_{}".format(elite_id, page_index, ts)
+        raw_path = raw_dir / (file_base + ".json")
+        with raw_path.open("w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+        raw_paths.append(str(raw_path))
+        fetched_elites.append(int(elite_id))
+
+        listings = extract_listings(payload)
+        offers = extract_offers(payload, listings)
+        candidates = extract_candidates(payload)
+
+        for listing in listings:
+            listing_id = str(listing.get("listing_id") or "")
+            if listing_id:
+                all_listings[listing_id] = listing
+        for offer in offers:
+            listing_id = str(offer.get("listing_id") or "")
+            if listing_id:
+                all_offers[listing_id] = offer
+        for candidate in candidates:
+            key = (
+                str(candidate.get("channel_sku") or "")
+                + "|"
+                + str(candidate.get("title") or "")
+            ).strip()
+            if key:
+                all_candidates[key] = candidate
+
+    merged = {
+        "source": "jd_union",
+        "method": "jd.union.open.goods.jingfen.query",
+        "elite_ids": fetched_elites,
+        "page_index": page_index,
+        "page_size": page_size,
+        "captured_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "listings": list(all_listings.values()),
+        "offers": list(all_offers.values()),
+        "candidates": list(all_candidates.values()),
+    }
+
+    if pc_only:
+        merged = _filter_pc_only(merged)
+        merged["pc_only"] = True
+    else:
+        merged["pc_only"] = False
+
+    elite_tag = "-".join(str(e) for e in fetched_elites[:8])
+    file_base = "jingfen_multi_e{}_p{}_{}".format(elite_tag, page_index, ts)
+    normalized_path = normalized_dir / (file_base + ".normalized.json")
+    with normalized_path.open("w", encoding="utf-8") as f:
+        json.dump(merged, f, ensure_ascii=False, indent=2)
+
+    merged_listings = _as_dict_list(merged.get("listings"))
+    merged_offers = _as_dict_list(merged.get("offers"))
+    merged_candidates = _as_dict_list(merged.get("candidates"))
+
+    return {
+        "raw_snapshot_paths": raw_paths,
+        "normalized_path": str(normalized_path),
+        "method": "jd.union.open.goods.jingfen.query",
+        "elite_ids": fetched_elites,
+        "pc_only": bool(pc_only),
+        "listings": len(merged_listings),
+        "offers": len(merged_offers),
+        "extracted_candidates": len(merged_candidates),
     }
 
 
@@ -118,6 +231,85 @@ def ingest_goods_query_to_paths(
         "offers": len(offers),
         "extracted_candidates": len(candidates),
     }
+
+
+def _filter_pc_only(normalized: Dict[str, Any]) -> Dict[str, Any]:
+    listings_in = _as_dict_list(normalized.get("listings"))
+    offers_in = _as_dict_list(normalized.get("offers"))
+    candidates_in = _as_dict_list(normalized.get("candidates"))
+
+    listing_keep: Dict[str, Dict[str, Any]] = {}
+    for listing in listings_in:
+        title = str(listing.get("title") or "")
+        category_hint = str(listing.get("category_hint") or "")
+        if _is_pc_related(title=title, category_hint=category_hint):
+            listing_id = str(listing.get("listing_id") or "")
+            if listing_id:
+                listing_keep[listing_id] = listing
+
+    offers_keep = [
+        offer
+        for offer in offers_in
+        if str(offer.get("listing_id") or "") in listing_keep
+    ]
+
+    candidates_keep = []
+    for candidate in candidates_in:
+        title = str(candidate.get("title") or "")
+        category_hint = str(candidate.get("category_hint") or "")
+        if _is_pc_related(title=title, category_hint=category_hint):
+            candidates_keep.append(candidate)
+
+    out = dict(normalized)
+    out["listings"] = list(listing_keep.values())
+    out["offers"] = offers_keep
+    out["candidates"] = candidates_keep
+    out["pc_filter"] = {
+        "enabled": True,
+        "listings_before": len(listings_in),
+        "listings_after": len(out["listings"]),
+        "candidates_before": len(candidates_in),
+        "candidates_after": len(out["candidates"]),
+    }
+    return out
+
+
+def _is_pc_related(title: str, category_hint: str) -> bool:
+    text = (title + " " + category_hint).lower()
+    keywords = [
+        "cpu",
+        "processor",
+        "ryzen",
+        "core i",
+        "处理器",
+        "显卡",
+        "gpu",
+        "rtx",
+        "radeon",
+        "主板",
+        "motherboard",
+        "内存",
+        "ddr",
+        "ssd",
+        "nvme",
+        "硬盘",
+        "电源",
+        "psu",
+        "机箱",
+        "散热",
+        "风扇",
+    ]
+    return any(token in text for token in keywords)
+
+
+def _as_dict_list(value: Any) -> List[Dict[str, Any]]:
+    if not isinstance(value, list):
+        return []
+    out: List[Dict[str, Any]] = []
+    for item in value:
+        if isinstance(item, dict):
+            out.append(item)
+    return out
 
 
 def extract_candidates(payload: Dict[str, Any]) -> List[Dict[str, Any]]:

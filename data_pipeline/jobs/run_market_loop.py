@@ -21,6 +21,7 @@ def run() -> None:
     parser.add_argument("--product-sqlite", default="")
     parser.add_argument("--normalized-dir", default="")
     parser.add_argument("--mapping-threshold", type=float, default=0.85)
+    parser.add_argument("--min-samples-per-product", type=int, default=2)
     parser.add_argument("--output-root", default="")
     args = parser.parse_args()
 
@@ -37,6 +38,7 @@ def run() -> None:
         normalized_dir=normalized_dir,
         product_sqlite=product_sqlite,
         mapping_threshold=args.mapping_threshold,
+        min_samples_per_product=max(args.min_samples_per_product, 1),
         output_root=Path(args.output_root)
         if args.output_root
         else (REPO_ROOT / "market_facts"),
@@ -49,13 +51,18 @@ def run_market_loop(
     normalized_dir: Path,
     product_sqlite: Path,
     mapping_threshold: float = 0.85,
+    min_samples_per_product: int = 2,
     output_root: Optional[Path] = None,
+    normalized_files: Optional[List[Path]] = None,
 ) -> Dict[str, Any]:
-    files = (
-        sorted(normalized_dir.glob("*.normalized.json"))
-        if normalized_dir.exists()
-        else []
-    )
+    if normalized_files is not None:
+        files = [p for p in normalized_files if p.exists()]
+    else:
+        files = (
+            sorted(normalized_dir.glob("*.normalized.json"))
+            if normalized_dir.exists()
+            else []
+        )
     listings: Dict[str, Dict[str, Any]] = {}
     offers: Dict[str, Dict[str, Any]] = {}
     candidates: Dict[str, Dict[str, Any]] = {}
@@ -93,8 +100,12 @@ def run_market_loop(
         for m in mappings
         if m.get("product_id") and float(m.get("confidence") or 0.0) < mapping_threshold
     ]
-    aggregates = _daily_aggregate(accepted_mappings, offers)
-    candidate_result = _candidate_feedback(candidates, mappings)
+    aggregates = _daily_aggregate(
+        accepted_mappings,
+        offers,
+        min_samples_per_product=max(int(min_samples_per_product), 1),
+    )
+    candidate_result = _candidate_feedback(candidates, mappings, listings)
     report = _build_daily_report(
         day,
         mappings,
@@ -104,6 +115,7 @@ def run_market_loop(
         candidate_result,
         aggregates,
         mapping_threshold,
+        max(int(min_samples_per_product), 1),
     )
 
     output_base = (
@@ -329,6 +341,7 @@ def _title_lookup(
 def _daily_aggregate(
     mappings: List[Dict[str, Any]],
     offers_by_listing: Dict[str, Dict[str, Any]],
+    min_samples_per_product: int,
 ) -> Dict[str, Any]:
     per_product: Dict[str, List[float]] = {}
     for mapping in mappings:
@@ -345,8 +358,12 @@ def _daily_aggregate(
         per_product.setdefault(str(product_id), []).append(float(price))
 
     products = []
+    below_min_samples = 0
     for product_id in sorted(per_product.keys()):
         prices = sorted(per_product[product_id])
+        if len(prices) < min_samples_per_product:
+            below_min_samples += 1
+            continue
         products.append(
             {
                 "product_id": product_id,
@@ -360,12 +377,15 @@ def _daily_aggregate(
     return {
         "products": products,
         "products_with_prices": len(products),
+        "products_below_min_samples": below_min_samples,
+        "min_samples_per_product": min_samples_per_product,
     }
 
 
 def _candidate_feedback(
     candidates_by_key: Dict[str, Dict[str, Any]],
     mappings: List[Dict[str, Any]],
+    listings_by_id: Dict[str, Dict[str, Any]],
 ) -> Dict[str, Any]:
     mapping_by_key: Dict[str, Dict[str, Any]] = {}
     for mapping in mappings:
@@ -388,15 +408,28 @@ def _candidate_feedback(
         sku = str(c.get("channel_sku") or "")
         title = str(c.get("title") or "")
         brand = str(c.get("brand") or "")
+        category_hint = str(c.get("category_hint") or "")
         mapped = mapping_by_key.get("{}|{}".format(sku, title))
         mapped_product_id = mapped.get("product_id") if mapped else None
+        listing_id = str(mapped.get("listing_id") or "") if mapped else ""
+        listing = listings_by_id.get(listing_id) if listing_id else None
+        shop_name = str((listing or {}).get("shop_name") or "")
+        trust_tier, trust_score = _source_trust(shop_name)
 
-        title_score = 1.0 if len(title) >= 8 else 0.6
-        brand_score = 1.0 if brand else 0.4
-        mapped_score = 1.0 if mapped_product_id else 0.2
-        score = round(
-            (title_score * 0.35) + (brand_score * 0.25) + (mapped_score * 0.4), 3
+        title_score = 1.0 if len(title) >= 8 else 0.5
+        brand_score = 1.0 if brand else 0.3
+        mapped_score = 1.0 if mapped_product_id else 0.0
+        sku_score = 1.0 if sku else 0.0
+        pc_hint_score = 1.0 if _is_pc_hint(title, category_hint) else 0.0
+        score_raw = (
+            (title_score * 0.2)
+            + (brand_score * 0.15)
+            + (mapped_score * 0.35)
+            + (sku_score * 0.15)
+            + (pc_hint_score * 0.1)
+            + (trust_score * 0.05)
         )
+        score = round(score_raw, 3)
 
         item = {
             "candidate_id": "jd_{}".format(
@@ -405,23 +438,38 @@ def _candidate_feedback(
             "channel_sku": sku,
             "title": title,
             "brand": brand,
-            "category_hint": c.get("category_hint"),
+            "category_hint": category_hint,
             "evidence_hash": c.get("evidence_hash"),
             "confidence_score": score,
             "mapped_product_id": mapped_product_id,
+            "shop_name": shop_name,
+            "source_trust_tier": trust_tier,
+            "source_trust_score": trust_score,
         }
 
-        if mapped_product_id is None and score >= 0.65:
+        if (
+            mapped_product_id
+            and score >= 0.78
+            and trust_tier
+            in {
+                "self_operated",
+                "flagship",
+            }
+        ):
             item["routing_decision"] = "auto_approve"
-            item["decision_codes"] = ["HIGH_CONFIDENCE_CANDIDATE"]
+            item["decision_codes"] = ["MAPPED_HIGH_CONFIDENCE", "TRUSTED_SOURCE"]
             promotion_candidates.append(item)
-        elif score >= 0.4:
+        elif (
+            _is_pc_hint(title, category_hint)
+            and (sku or mapped_product_id)
+            and score >= 0.45
+        ):
             item["routing_decision"] = "needs_review"
-            item["decision_codes"] = ["MEDIUM_CONFIDENCE"]
+            item["decision_codes"] = ["PC_HINT_REVIEW_REQUIRED"]
             review_items.append(item)
         else:
             item["routing_decision"] = "auto_reject"
-            item["decision_codes"] = ["LOW_CONFIDENCE"]
+            item["decision_codes"] = ["LOW_CONFIDENCE_OR_NON_PC"]
             rejected.append(item)
 
     return {
@@ -437,6 +485,33 @@ def _candidate_feedback(
     }
 
 
+def _is_pc_hint(title: str, category_hint: str) -> bool:
+    text = (title + " " + category_hint).lower()
+    keywords = [
+        "cpu",
+        "processor",
+        "ryzen",
+        "core i",
+        "显卡",
+        "gpu",
+        "rtx",
+        "radeon",
+        "主板",
+        "motherboard",
+        "内存",
+        "ddr",
+        "ssd",
+        "nvme",
+        "硬盘",
+        "电源",
+        "psu",
+        "机箱",
+        "散热",
+        "风扇",
+    ]
+    return any(token in text for token in keywords)
+
+
 def _build_daily_report(
     day: str,
     mappings: List[Dict[str, Any]],
@@ -446,6 +521,7 @@ def _build_daily_report(
     candidate_result: Dict[str, Any],
     aggregates: Dict[str, Any],
     mapping_threshold: float,
+    min_samples_per_product: int,
 ) -> Dict[str, Any]:
     confidence_buckets = Counter()
     for mapping in mappings:
@@ -485,6 +561,10 @@ def _build_daily_report(
             ),
             "candidate_needs_review": int(
                 candidate_result.get("summary", {}).get("needs_review", 0)
+            ),
+            "min_samples_per_product": min_samples_per_product,
+            "products_below_min_samples": int(
+                aggregates.get("products_below_min_samples", 0)
             ),
         },
         "confidence_distribution": {
@@ -539,6 +619,21 @@ def _title_key(text: str) -> str:
         if has_digit and len(token) >= 3:
             return token[:24]
     return cleaned[:16]
+
+
+def _source_trust(shop_name: str) -> Tuple[str, float]:
+    text = shop_name.strip().lower()
+    if not text:
+        return "unknown", 0.5
+    if "京东自营" in shop_name:
+        return "self_operated", 1.0
+    if "旗舰店" in shop_name:
+        return "flagship", 0.85
+    if "专营店" in shop_name or "专卖店" in shop_name:
+        return "authorized_store", 0.7
+    if "店" in shop_name:
+        return "marketplace", 0.6
+    return "unknown", 0.5
 
 
 def _as_list(value: Any) -> List[Dict[str, Any]]:
