@@ -41,7 +41,8 @@
 - `compatibility`：当前返回骨架结构，尚未接入真实规则引擎。
 - `prices`：当前返回占位行项目，尚未接入真实商家聚合价格。
 - `build` 存储：当前为进程内内存态，不具备持久化能力。
-- 市场事实中台：已有 ingest + normalize，但映射、待审队列、日报最小链路仍未形成生产闭环。
+- 市场事实中台：已实现 ingest + normalize + 最小 mapping/review_queue/daily_report。
+- 市场反哺产品事实：已实现最小可执行写回（带审计报告），但仍需加强 candidate 质量门禁与品类聚焦。
 
 ---
 
@@ -68,6 +69,8 @@
 1. `data_pipeline/jobs/run_market_ingest.py` 或 `run_daily_pipeline.py`
 2. raw 输出到 `market_facts/raw/jd_union/<YYYYMMDD>/`
 3. normalized 输出到 `market_facts/normalized/jd_union/<YYYYMMDD>/`
+4. `run_market_loop.py` 产出 mapping/review/report/promotion_candidates
+5. `update_product_facts_from_market.py` 可将门禁通过的候选写入 `open-db-cn`
 
 ---
 
@@ -122,6 +125,20 @@
 
 - 连续多日可产出日报
 - 报表字段可追溯到 raw/normalized 与规则版本
+
+当前状态（本轮实现后）：
+
+- 已在 `data_pipeline/jobs/run_market_loop.py` 落地最小闭环实现。
+- 已在 `run_daily_pipeline.py` 默认串联该闭环步骤。
+- 已落地 `update_product_facts_from_market.py`，并完成真实 run 的写回与审计报告。
+- 仍需补强：映射召回/精度、异常检测、渠道可信分层、自动晋升误判控制。
+
+### 4.1 最新执行快照（本地真实 run）
+
+- 已执行真实市场采集（jingfen pool）并产出日报。
+- 已执行市场反哺写回并更新 `open-db-cn/PSU`（筛选后新增 2 条）。
+- 已重建产品并集索引（`build_product_facts.py` 成功）。
+- 审计报告可追溯插入与跳过原因（含 `missing_channel_sku`、`non_pc_category`、`failed_category_guardrail`）。
 
 ### P3：M2 分布口径与异常检测
 

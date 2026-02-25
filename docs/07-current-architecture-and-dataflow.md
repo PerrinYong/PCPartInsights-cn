@@ -136,6 +136,18 @@ CI 校验：`buildcores-open-db-cn/.github/workflows/sync-upstream.yml`
   - 提取候选 `candidates`
   - 候选字段（当前）：`channel_sku/title/brand/category_hint/evidence_hash`
 
+3) M1 闭环产物（新增）
+
+- `market_facts/mapping/jd_union/<YYYYMMDD>/mapping.json`
+- `market_facts/review_queue/jd_union/<YYYYMMDD>/review_queue.json`
+- `market_facts/reports/<YYYYMMDD>/daily_report.json`
+- `market_facts/promotion_candidates/<YYYYMMDD>/promotion_candidate_set.json`
+
+4) release 作用域产物（每日流水线）
+
+- `${PCFACTS_DATA_ROOT}/releases/<release_id>/market_facts/...`
+- 后端市场查询接口优先读取 `CURRENT` 对应 release 的市场产物
+
 ---
 
 ## 5. App 后端数据获取方式
@@ -191,8 +203,15 @@ CI 校验：`buildcores-open-db-cn/.github/workflows/sync-upstream.yml`
 3) 后端联动方式
 
 - 后端 `parts` API：面向产品事实
+- 后端 `market` API：面向 market loop 产物查询
 - 京东采集不走后端请求路径，改为离线 pipeline 作业
 - 两条链路通过 `product_candidate`/`identity` 规则在中间层对齐，不直接混写
+
+新增市场查询接口：
+
+- `GET /api/v1/market/mapping?day=YYYYMMDD`
+- `GET /api/v1/market/review-queue?day=YYYYMMDD`
+- `GET /api/v1/market/daily-report?day=YYYYMMDD`
 
 关键原则：
 
@@ -218,6 +237,14 @@ CI 校验：`buildcores-open-db-cn/.github/workflows/sync-upstream.yml`
 3. 写入 `market_facts/raw/jd_union/*.json`
 4. 抽取候选并写入 `market_facts/normalized/jd_union/*.normalized.json`
 5. 候选后续进入 M0.1 的对齐与晋升门禁
+
+流程 B-2：市场反哺产品事实（新增）
+
+1. 使用 `update_product_facts_from_market.py` 读取 promotion candidates
+2. 通过门禁（SKU 必须存在、品类守卫、schema 文件存在）
+3. 写入 `buildcores-open-db-cn/open-db-cn/<Category>/<uuid>.json`
+4. 生成 `product_facts_feedback_report.json` 审计报告
+5. 重建 `buildcores-open-db-cn/dist/product_facts/index.json`
 
 流程 C：每日发布与 App 重启
 

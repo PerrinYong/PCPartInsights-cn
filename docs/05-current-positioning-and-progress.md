@@ -37,7 +37,7 @@
 - 目标对象：`listing`（渠道条目）与 `offer`（时点报价快照）
 - 关键能力：`listing -> product_id` 对齐（含置信度与证据）
 - 治理机制：低置信度进入 `review_queue`，避免污染主报表
-- 当前状态：架构与执行计划明确，尚未形成生产可用流水线
+- 当前状态：最小流水线已落地并可执行（ingest -> normalize -> mapping/review -> daily report），仍在进行精度与门禁强化
 
 ### 2.3 行业解释层（Industry Context）
 
@@ -85,7 +85,7 @@
   - Viewer 查询能力
   - Upstream 自动同步
 
-- `M1` 市场事实最小闭环（当前主目标）
+- `M1` 市场事实最小闭环（当前进行中）
   - 选定代表品类与代表产品集
   - 建立最小采集与规范化
   - 实现基础映射与待审队列
@@ -121,13 +121,13 @@
 
 ### 进行中
 
-- M1 范围收敛与最小闭环定义（代表品类、数据源、合同字段）
+- M1 最小闭环精度与规则强化（映射召回/精度、晋升门禁、噪声抑制）
 
 ### 待开展
 
-- `market_facts/` 代码级流水线实现（ingest -> normalize -> mapping -> review_queue）
-- 日报最小模板接入真实 market facts
-- 与 `contracts/` 的字段级一致性校验
+- Build 持久化（替换 in-memory build）
+- 兼容性与价格骨架接入真实逻辑
+- 市场源分层与异常检测
 
 ---
 
