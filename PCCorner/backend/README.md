@@ -38,3 +38,6 @@ Note: JD ingest is designed to run in offline pipeline jobs, not app request pat
 - `POST /api/v1/builds/{build_id}/items`
 - `GET /api/v1/builds/{build_id}/compatibility`
 - `GET /api/v1/builds/{build_id}/prices`
+- `GET /api/v1/market/mapping?day=YYYYMMDD`
+- `GET /api/v1/market/review-queue?day=YYYYMMDD`
+- `GET /api/v1/market/daily-report?day=YYYYMMDD`

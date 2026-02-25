@@ -14,8 +14,16 @@ Design goal:
   - rebuild product index json
   - build product SQLite snapshot
   - optional JD market ingest to raw/normalized
+  - run M1 minimum market loop (mapping/review_queue/daily_report)
   - write release manifest and switch CURRENT pointer
   - optional app restart hook
+
+- `jobs/run_market_loop.py`
+  - read normalized market snapshots
+  - resolve listing -> product_id mappings with confidence
+  - route low-confidence or unmapped records to review queue
+  - generate deterministic daily machine report
+  - output promotion candidates for product-facts feedback
 
 ## Runtime data root
 

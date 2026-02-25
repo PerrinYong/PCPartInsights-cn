@@ -12,6 +12,10 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from data_pipeline.jobs.build_product_facts_sqlite import build_sqlite
+from data_pipeline.jobs.run_market_loop import run_market_loop
+from data_pipeline.jobs.update_product_facts_from_market import (
+    update_product_facts_from_market,
+)
 from sources.jd_union.ingest import ingest_jingfen_to_paths
 
 
@@ -19,6 +23,7 @@ def run() -> None:
     parser = argparse.ArgumentParser(description="Run daily offline pipeline")
     parser.add_argument("--skip-sync", action="store_true")
     parser.add_argument("--skip-market", action="store_true")
+    parser.add_argument("--enable-product-feedback", action="store_true")
     parser.add_argument("--restart-cmd", default="")
     args = parser.parse_args()
 
@@ -34,24 +39,34 @@ def run() -> None:
     steps: List[Dict[str, str]] = []
 
     if not args.skip_sync:
-        sync_script = repo_root / "buildcores-open-db-cn" / "scripts" / "sync_upstream.sh"
+        sync_script = (
+            repo_root / "buildcores-open-db-cn" / "scripts" / "sync_upstream.sh"
+        )
         _run_command(["bash", str(sync_script)], cwd=repo_root)
         steps.append({"step": "sync_upstream", "status": "ok"})
 
-    build_script = repo_root / "buildcores-open-db-cn" / "tools" / "build_product_facts.py"
+    build_script = (
+        repo_root / "buildcores-open-db-cn" / "tools" / "build_product_facts.py"
+    )
     _run_command(["python", str(build_script)], cwd=repo_root)
     steps.append({"step": "build_product_facts_json", "status": "ok"})
 
-    index_json = repo_root / "buildcores-open-db-cn" / "dist" / "product_facts" / "index.json"
+    index_json = (
+        repo_root / "buildcores-open-db-cn" / "dist" / "product_facts" / "index.json"
+    )
     product_sqlite = release_dir / "product_facts.sqlite"
     product_stats = build_sqlite(index_json_path=index_json, sqlite_path=product_sqlite)
     steps.append({"step": "build_product_facts_sqlite", "status": "ok"})
 
     market_result = None
+    market_loop_result = None
+    market_feedback_result = None
     if not args.skip_market:
+        day = datetime.now().strftime("%Y%m%d")
+        raw_dir = repo_root / "market_facts" / "raw" / "jd_union" / day
+        normalized_dir = repo_root / "market_facts" / "normalized" / "jd_union" / day
+
         try:
-            raw_dir = repo_root / "market_facts" / "raw" / "jd_union"
-            normalized_dir = repo_root / "market_facts" / "normalized" / "jd_union"
             market_result = ingest_jingfen_to_paths(
                 raw_dir=raw_dir,
                 normalized_dir=normalized_dir,
@@ -63,6 +78,44 @@ def run() -> None:
         except Exception as e:
             steps.append({"step": "market_ingest_jingfen", "status": f"skipped: {e}"})
 
+        if market_result is not None:
+            try:
+                market_loop_result = run_market_loop(
+                    day=day,
+                    normalized_dir=normalized_dir,
+                    product_sqlite=product_sqlite,
+                    mapping_threshold=0.85,
+                    output_root=release_dir / "market_facts",
+                )
+                steps.append({"step": "market_loop_minimum", "status": "ok"})
+            except Exception as e:
+                steps.append({"step": "market_loop_minimum", "status": f"skipped: {e}"})
+
+            if args.enable_product_feedback and market_loop_result is not None:
+                try:
+                    market_feedback_result = update_product_facts_from_market(
+                        day=day,
+                        data_root=data_root,
+                        release_id=release_id,
+                        promotion_path=None,
+                        open_db_cn_root=(
+                            repo_root / "buildcores-open-db-cn" / "open-db-cn"
+                        ),
+                        open_db_upstream_root=(
+                            repo_root
+                            / "buildcores-open-db-cn"
+                            / "open-db-upstream"
+                            / "open-db"
+                        ),
+                        max_items=20,
+                        allow_review_fallback=False,
+                    )
+                    steps.append({"step": "product_feedback_promote", "status": "ok"})
+                except Exception as e:
+                    steps.append(
+                        {"step": "product_feedback_promote", "status": f"skipped: {e}"}
+                    )
+
     manifest = {
         "release_id": release_id,
         "built_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -71,6 +124,8 @@ def run() -> None:
             "records": product_stats.get("records", 0),
         },
         "market": market_result,
+        "market_loop": market_loop_result,
+        "market_feedback": market_feedback_result,
         "steps": steps,
     }
     with (release_dir / "manifest.json").open("w", encoding="utf-8") as f:

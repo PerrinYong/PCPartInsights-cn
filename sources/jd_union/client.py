@@ -7,7 +7,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional, Union, cast
 
 
@@ -47,7 +47,9 @@ class JdUnionConfig:
         access_token = os.getenv("JD_UNION_ACCESS_TOKEN", "").strip() or None
 
         if not app_key or not app_secret:
-            raise ValueError("Missing JD credentials. Required env vars: JD_UNION_APP_KEY and JD_UNION_APP_SECRET")
+            raise ValueError(
+                "Missing JD credentials. Required env vars: JD_UNION_APP_KEY and JD_UNION_APP_SECRET"
+            )
 
         return JdUnionConfig(
             app_key=app_key,
@@ -65,7 +67,9 @@ class JdUnionClient:
     def __init__(self, config: JdUnionConfig) -> None:
         self.config = config
 
-    def call(self, method: str, biz_params: JSONObject, require_auth: bool = False) -> JSONObject:
+    def call(
+        self, method: str, biz_params: JSONObject, require_auth: bool = False
+    ) -> JSONObject:
         if not method:
             raise ValueError("method is required")
 
@@ -79,7 +83,9 @@ class JdUnionClient:
             "format": self.config.format,
             "v": self.config.version,
             "sign_method": self.config.sign_method,
-            "360buy_param_json": json.dumps(biz_params, ensure_ascii=False, separators=(",", ":")),
+            "360buy_param_json": json.dumps(
+                biz_params, ensure_ascii=False, separators=(",", ":")
+            ),
         }
 
         if require_auth and self.config.access_token:
@@ -99,10 +105,14 @@ class JdUnionClient:
                 req = urllib.request.Request(
                     API_ENDPOINT,
                     data=payload,
-                    headers={"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"},
+                    headers={
+                        "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"
+                    },
                     method="POST",
                 )
-                with urllib.request.urlopen(req, timeout=self.config.timeout_seconds) as resp:
+                with urllib.request.urlopen(
+                    req, timeout=self.config.timeout_seconds
+                ) as resp:
                     raw_obj = resp.read()
                 raw_bytes = cast(bytes, raw_obj)
                 raw = raw_bytes.decode("utf-8")
@@ -114,38 +124,56 @@ class JdUnionClient:
                 body = _json_object(loaded_obj)
                 self._raise_if_business_error(body)
                 return body
-            except (urllib.error.URLError, urllib.error.HTTPError, json.JSONDecodeError, JdUnionApiError) as err:
+            except (
+                urllib.error.URLError,
+                urllib.error.HTTPError,
+                json.JSONDecodeError,
+                JdUnionApiError,
+            ) as err:
                 last_error = err
                 if attempt >= self.config.max_retries:
                     break
                 time.sleep(self.config.retry_base_seconds * float(2 ** (attempt - 1)))
 
-        raise JdUnionApiError("JD Union API failed after retries: {}".format(last_error))
+        raise JdUnionApiError(
+            "JD Union API failed after retries: {}".format(last_error)
+        )
 
     def _sign(self, params: Dict[str, str]) -> str:
         sorted_keys = sorted(k for k in params.keys() if k != "sign")
         parts: List[str] = []
         for key in sorted_keys:
             parts.append("{}{}".format(key, params[key]))
-        base = "{}{}{}".format(self.config.app_secret, "".join(parts), self.config.app_secret)
+        base = "{}{}{}".format(
+            self.config.app_secret, "".join(parts), self.config.app_secret
+        )
         return hashlib.md5(base.encode("utf-8")).hexdigest().upper()
 
     @staticmethod
     def _timestamp() -> str:
-        return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        gmt8 = timezone(timedelta(hours=8))
+        return datetime.now(gmt8).strftime("%Y-%m-%d %H:%M:%S")
 
     @staticmethod
     def _raise_if_business_error(body: JSONObject) -> None:
         error_response = body.get("error_response")
         if isinstance(error_response, dict):
             code = _as_text(error_response.get("code"))
-            msg = _as_text(error_response.get("zh_desc") or error_response.get("msg") or "unknown error")
-            raise JdUnionApiError("JD gateway error {}: {}".format(code, msg), code=code)
+            msg = _as_text(
+                error_response.get("zh_desc")
+                or error_response.get("msg")
+                or "unknown error"
+            )
+            raise JdUnionApiError(
+                "JD gateway error {}: {}".format(code, msg), code=code
+            )
 
         code = body.get("code")
         if code is not None and _as_text(code) not in ("200", "0"):
             raise JdUnionApiError(
-                "JD business error {}: {}".format(_as_text(code), _as_text(body.get("message"))),
+                "JD business error {}: {}".format(
+                    _as_text(code), _as_text(body.get("message"))
+                ),
                 code=_as_text(code),
             )
 

@@ -34,6 +34,12 @@ python ops/run_jd_union_smoke.py
 python data_pipeline/jobs/run_market_ingest.py --elite-id 1 --page-index 1 --page-size 50
 ```
 
+运行最小闭环（采集后直接做 mapping/review/report）：
+
+```bash
+python data_pipeline/jobs/run_market_ingest.py --elite-id 1 --page-index 1 --page-size 50 --run-loop
+```
+
 注意：
 
 - 密钥禁止入库。
