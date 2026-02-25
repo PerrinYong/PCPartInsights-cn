@@ -48,3 +48,12 @@ Deliver a China-first PC build decision platform powered by offline data pipelin
 - Any behavior change requires local deterministic verification path.
 - `.agent` state must track real execution step and checkpoint.
 - Plan/status updates are step/checkpoint based, not date-estimate based.
+
+## Canonical Docs
+
+- `docs/文档导航.md`
+- `docs/产品定位与商业认知（完整版）.md`
+- `docs/系统框架实现方案（完整版）.md`
+- `docs/工程架构与数据流程（完整版）.md`
+- `docs/研发主计划.md`
+- `docs/当前研发路线与进度.md`

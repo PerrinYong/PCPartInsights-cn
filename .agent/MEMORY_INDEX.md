@@ -16,7 +16,7 @@ Store only high-signal memory for cross-session continuity.
   - Type: `decision`
   - Summary: "Use strict three-layer boundary: product facts != market facts != industry context"
   - Affects: `product_facts`, `market_facts`, `industry_context`, `reporting`
-  - References: `docs/02-optimized-framework.md`, `.agent/DECISIONS.md`
+  - References: `docs/archive/02-optimized-framework.md`, `.agent/DECISIONS.md`
 
 - ID: `M-0002`
   - Type: `discovery`
@@ -34,7 +34,7 @@ Store only high-signal memory for cross-session continuity.
   - Type: `risk`
   - Summary: "Low-confidence mapping can poison trend analysis; unresolved mappings must stay out of mainline metrics"
   - Affects: `market_facts`, `reports`, `contracts`
-  - References: `docs/03-execution-plan.md`, `.agent/ARCHITECTURE.md`
+  - References: `docs/archive/03-execution-plan.md`, `.agent/ARCHITECTURE.md`
 
 - ID: `M-0005`
   - Type: `discovery`
@@ -52,13 +52,13 @@ Store only high-signal memory for cross-session continuity.
   - Type: `discovery`
   - Summary: "M1 minimum market loop is executable end-to-end (ingest -> mapping/review/report -> promotion candidates)."
   - Affects: `data_pipeline/jobs/run_market_loop.py`, `market_facts/*`, backend market APIs
-  - References: `data_pipeline/jobs/run_market_loop.py`, `PCCorner/backend/app/api/v1/market.py`, `docs/09-jd-union-m1-implementation.md`
+  - References: `data_pipeline/jobs/run_market_loop.py`, `PCCorner/backend/app/api/v1/market.py`, `docs/京东联盟与M1实现详解.md`
 
 - ID: `M-0008`
   - Type: `rule`
   - Summary: "Market-to-product writeback must require valid channel_sku and category guardrails before writing open-db-cn JSON."
   - Affects: `data_pipeline/jobs/update_product_facts_from_market.py`, `buildcores-open-db-cn/open-db-cn/`
-  - References: `data_pipeline/jobs/update_product_facts_from_market.py`, `docs/09-jd-union-m1-implementation.md`
+  - References: `data_pipeline/jobs/update_product_facts_from_market.py`, `docs/京东联盟与M1实现详解.md`
 
 - ID: `M-0009`
   - Type: `risk`

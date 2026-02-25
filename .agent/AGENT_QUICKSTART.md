@@ -10,7 +10,7 @@ Start fast with minimal tokens and one executable target.
 2. `.agent/PLAN.yaml`
 3. `.agent/STATE.yaml`
 4. `.agent/ARCHITECTURE.md`
-5. `docs/05-current-positioning-and-progress.md`
+5. `docs/产品定位与商业认知（完整版）.md`
 
 ## Execute rules
 

@@ -115,8 +115,8 @@
 - M0 全部完成，产品事实层可稳定运行
 - 关键设计文档已齐备：
   - `docs/02-optimized-framework.md`
-  - `docs/03-execution-plan.md`
-  - `docs/04-minimize-human-review.md`
+  - `docs/archive/03-execution-plan.md`
+  - `docs/archive/04-minimize-human-review.md`
 - `.agent` 执行脚手架已从模板更新为项目真实状态（M0 完成，M1 启动）
 
 ### 进行中

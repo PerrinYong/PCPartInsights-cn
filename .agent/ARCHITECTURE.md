@@ -57,6 +57,6 @@ JD Union API
 ## References
 
 - `README.md`
-- `docs/07-current-architecture-and-dataflow.md`
+- `docs/工程架构与数据流程（完整版）.md`
 - `PCCorner/backend/README.md`
 - `PCCorner/frontend/README.md`

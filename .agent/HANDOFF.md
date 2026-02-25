@@ -4,7 +4,7 @@
 
 - Active step: `S6`
 - Run status: `running`
-- Last checkpoint: `CP-20260226-m1-loop-and-feedback-writeback-executed`
+- Last checkpoint: `CP-20260226-s6.2-trust-tier-and-min-sample-gate`
 
 ## What changed this session
 
@@ -13,6 +13,12 @@
 - Added product feedback writeback job (`update_product_facts_from_market.py`) and daily-pipeline integration hook.
 - Executed real market ingest + feedback writeback run and rebuilt `buildcores-open-db-cn` product index.
 - Added guardrails for SKU requirement, category filtering, and risky PSU false-positive blocking.
+- Hardened candidate routing in `run_market_loop.py` to conservative policy: unmapped no longer auto-approve.
+- Verified hardened routing on 20260226 dataset (`auto_approve=0`, `needs_review=3`, `auto_reject=97`).
+- Implemented profile-based multi-elite ingest + PC whitelist filtering (`pc_core`) in ingest and daily pipeline.
+- Scoped market loop input to current normalized file to avoid same-day historical file contamination.
+- Added source trust-tier scoring in candidate routing (self-operated/flagship prioritized).
+- Added minimum sample threshold gating for per-product daily distribution stats.
 
 ## Open blockers
 

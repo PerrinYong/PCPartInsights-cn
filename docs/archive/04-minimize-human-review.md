@@ -99,3 +99,24 @@
 2. 对齐先只做 `product_id`（不追求立即做全量 `canonical_sku_id`）。
 3. 上线 `product_candidate_extract`，只针对国产/长尾型号；先出候选集，不急着自动晋升。
 4. 引入“多源一致性 + 品类约束 + 可信层”三重门禁，开始小批量自动晋升。
+
+---
+
+## 8) 当前仓库已落地门禁（2026-02 最新）
+
+已落地在 `run_market_loop.py` + `update_product_facts_from_market.py`：
+
+1. 候选路由门禁
+   - `auto_approve` 必须满足：`mapped_product_id` 存在且高置信度。
+   - 未映射候选不再自动晋升，避免污染产品事实库。
+2. PC 相关性门禁
+   - 候选需命中 PC 类关键词，才进入 review。
+   - 非 PC 候选直接 reject。
+3. 写回前强约束
+   - `channel_sku` 必填；缺失直接 skip。
+   - 必须命中核心 PC 类目并通过类目守卫。
+   - 对应 schema 文件存在才允许写入 `open-db-cn`。
+4. 可审计性
+   - 每次写回都生成反馈报告，包含 inserted/skipped 和原因码。
+
+这套门禁的意义：把人工审核聚焦到“确实可能是 PC 产品但尚不确定”的中间区，避免把明显噪声推给人工。

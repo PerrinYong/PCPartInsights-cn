@@ -46,8 +46,8 @@ python -m http.server 8080
 
 - 首页可以正常访问（状态码 200）。
 - 页面中的文档链接可以打开：
-  - `docs/05-current-positioning-and-progress.md`
-  - `docs/03-execution-plan.md`
+- `docs/archive/05-current-positioning-and-progress.md`
+- `docs/archive/03-execution-plan.md`
 - 页面可在手机端正常阅读（卡片自动纵向排列）。
 
 ## 4. 当前用途边界
