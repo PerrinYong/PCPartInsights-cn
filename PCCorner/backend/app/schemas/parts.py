@@ -23,3 +23,16 @@ class PartDetailResponse(BaseModel):
     part: PartSummary
     part_numbers: List[str]
     path: str
+
+
+class PriceHistoryPoint(BaseModel):
+    day: str
+    min_price: float
+    median_price: float
+    sample_size: int
+
+
+class PartPriceHistoryResponse(BaseModel):
+    product_id: str
+    days: int
+    points: List[PriceHistoryPoint]

@@ -376,6 +376,7 @@ def extract_listings(payload: Dict[str, Any]) -> List[Dict[str, Any]]:
             "brand": brand,
             "category_hint": category_hint,
             "shop_name": shop_name,
+            "buy_url": _pick_buy_url(row),
             "evidence_hash": evidence_hash,
         }
 
@@ -504,6 +505,24 @@ def _pick_shop_name(row: Dict[str, Any]) -> str:
         if isinstance(shop_name, str) and shop_name.strip():
             return shop_name.strip()
     return _pick_text(row, ["owner", "ownerName", "shopName"])
+
+
+def _pick_buy_url(row: Dict[str, Any]) -> str:
+    candidate = _pick_text(
+        row,
+        [
+            "materialUrl",
+            "material_url",
+            "url",
+            "itemUrl",
+            "promotionUrl",
+            "couponLink",
+            "clickURL",
+        ],
+    )
+    if candidate.startswith("http://") or candidate.startswith("https://"):
+        return candidate
+    return ""
 
 
 def _pick_float(row: Dict[str, Any], keys: List[str]) -> Optional[float]:

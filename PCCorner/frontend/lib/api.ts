@@ -32,6 +32,21 @@ export type CompatibilityResponse = {
   issues: Array<{ code: string; message: string }>
 }
 
+export type BuildPriceLine = {
+  category: string
+  product_id: string
+  merchant?: string | null
+  price?: number | null
+  buy_url?: string | null
+}
+
+export type BuildPricesResponse = {
+  build_id: string
+  currency: string
+  total: number
+  line_items: BuildPriceLine[]
+}
+
 export type PartSummary = {
   opendb_id: string
   source_layer: string

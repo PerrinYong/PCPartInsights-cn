@@ -9,6 +9,7 @@ from app.schemas.builds import (
     CreateBuildRequest,
 )
 from app.services.build_service import build_service
+from app.services.price_service import price_service
 
 
 router = APIRouter(prefix="/builds", tags=["builds"])
@@ -57,18 +58,10 @@ def get_build_prices(build_id: str) -> BuildPricesResponse:
     if build is None:
         raise HTTPException(status_code=404, detail="build not found")
 
+    computed = price_service.build_prices(build)
     return BuildPricesResponse(
         build_id=build_id,
         currency="CNY",
-        total=0.0,
-        line_items=[
-            {
-                "category": category,
-                "product_id": product_id,
-                "merchant": None,
-                "price": None,
-                "buy_url": None,
-            }
-            for category, product_id in build.items()
-        ],
+        total=float(computed.get("total") or 0.0),
+        line_items=computed.get("line_items", []),
     )
