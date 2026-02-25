@@ -8,15 +8,23 @@ project:
 status:
   lifecycle: "in-progress" # planning|in-progress|paused|completed|cancelled
   priority: "high" # low|medium|high|urgent
-  progress: 58 # 0..100
-  tags: ["pccorner", "m0-complete", "m1-in-progress", "deployable-mvp"]
+  progress: 76 # 0..100
+  tags:
+    - "pccorner"
+    - "m0-complete"
+    - "m1-in-progress"
+    - "s6-quality-hardening"
+    - "docs-restructured"
+    - "deployable-mvp"
 
 summary:
-  goal: "Deliver deployable PCCorner MVP while completing market mapping, compatibility, and pricing intelligence loops"
+  goal: "Deliver deployable PCCorner MVP while completing market mapping, compatibility, pricing, and market-to-product feedback loops"
   acceptance:
     - "Offline product snapshot pipeline remains stable and auditable"
     - "PCCorner backend/frontend can be deployed and health-checked on Linux"
-    - "M1 market loop (mapping/review/report) has runnable minimum path"
+    - "M1 market loop is runnable with guarded candidate routing"
+    - "Market candidate feedback can update open-db-cn with audit trail"
+    - "Core documentation keeps full product positioning and architecture details"
 
 milestones:
   - name: "M0 Product facts baseline"
@@ -25,19 +33,23 @@ milestones:
     status: "done" # todo|doing|done|blocked
   - name: "M1 Market facts minimum loop"
     status: "doing" # todo|doing|done|blocked
+  - name: "S6 Quality hardening"
+    status: "doing" # todo|doing|done|blocked
   - name: "M2 Distribution and anomaly layer"
     status: "todo" # todo|doing|done|blocked
 
 activity_log:
-  - "Aligned .agent scaffold with current architecture and progress"
-  - "Confirmed online MVP deployability boundaries and functional gaps"
-  - "Added one-click deployment wrapper and operator runbook"
+  - "Added profile-based ingest, conservative routing, and trust-tier/sample gates for M1"
+  - "Enabled post-feedback rebuild in daily pipeline to ensure final sqlite is merged union output"
+  - "Restructured docs with full-detail core documents and archive compatibility links"
+  - "Updated .agent references and execution checkpoints to latest state"
 
 sync_state:
   sync_status: "local_only" # not_started|local_only|remote_synced|remote_sync_failed
-  last_sync_at: null
-  last_sync_result: "success" # not_started|success|partial|failed
-  resolved_project_id: null
+  last_sync_at: "2026-02-26T03:59:00+08:00"
+  last_sync_result: "partial" # not_started|success|partial|failed
+  resolved_project_id: "pcpartinsights-cn"
   last_run_id: null
   last_event_id: null
-  errors: []
+  errors:
+    - "PilotDeck remote API unavailable in runtime; local pilotdeck/status.yaml updated"

@@ -1,0 +1,66 @@
+schema_version: 1
+
+project:
+  id: "pcpartinsights-cn"
+  name: "PCCorner"
+  repo: "github.com/PerrinYong/PCPartInsights-cn"
+
+pilotdeck:
+  base_url: ""
+
+status:
+  lifecycle: "in-progress" # planning|in-progress|paused|completed|cancelled
+  priority: "high" # low|medium|high|urgent
+  progress: 76 # 0..100
+  tags:
+    - "pccorner"
+    - "m0-complete"
+    - "m1-in-progress"
+    - "s6-quality-hardening"
+    - "docs-restructured"
+    - "deployable-mvp"
+
+summary:
+  goal: "Deliver deployable PCCorner MVP while completing market mapping, compatibility, pricing, and market-to-product feedback loops"
+  acceptance:
+    - "Offline product snapshot pipeline remains stable and auditable"
+    - "PCCorner backend/frontend can be deployed and health-checked on Linux"
+    - "M1 market loop is runnable with guarded candidate routing"
+    - "Market candidate feedback can update open-db-cn with audit trail"
+    - "Documentation structure is reader-friendly and complete for core product/architecture/design"
+
+milestones:
+  - name: "M0 Product facts baseline"
+    status: "done" # todo|doing|done|blocked
+  - name: "M0.1 Web skeleton and offline pipeline decoupling"
+    status: "done" # todo|doing|done|blocked
+  - name: "M1 Market facts minimum loop"
+    status: "doing" # todo|doing|done|blocked
+  - name: "S6 Quality hardening (routing + source profile + trust tier + min sample gate)"
+    status: "doing" # todo|doing|done|blocked
+  - name: "M2 Distribution/anomaly/business-grade signals"
+    status: "todo" # todo|doing|done|blocked
+
+activity_log:
+  - "Implemented JD Union M1 loop artifacts (mapping/review/report/promotion candidates) and backend market APIs"
+  - "Added market-to-product feedback writer with category/schema guardrails and audit report output"
+  - "Hardened candidate routing to conservative policy (unmapped no auto-approve)"
+  - "Added profile-based ingest (pc_core multi-elite) and PC-only whitelist filtering"
+  - "Scoped loop input to current normalized artifact to avoid same-day file contamination"
+  - "Added source trust-tier scoring and minimum sample threshold in daily report aggregation"
+  - "Fixed daily pipeline to rebuild merged union index/sqlite after feedback insertions"
+  - "Executed real ingest/loop/feedback runs and validated generated artifacts"
+  - "Reorganized docs with Chinese reader-friendly naming and canonical/summary/archive split"
+  - "Promoted full detailed product-positioning and framework-design documents as canonical core docs"
+  - "Updated .agent scaffold references and checkpoints to match latest architecture/progress"
+  - "Created acceptance-oriented delivery document for ops/use flow, artifact inspection, and feature gap matrix"
+
+sync_state:
+  sync_status: "local_only" # not_started|local_only|remote_synced|remote_sync_failed
+  last_sync_at: "2026-02-26T03:59:00+08:00"
+  last_sync_result: "partial" # not_started|success|partial|failed
+  resolved_project_id: "pcpartinsights-cn"
+  last_run_id: null
+  last_event_id: null
+  errors:
+    - "PilotDeck MCP/API not available in current runtime; remote sync skipped, local status fully updated"
