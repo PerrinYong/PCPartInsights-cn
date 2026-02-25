@@ -146,3 +146,24 @@ a {
     grid-template-columns: 1fr;
   }
 }
+
+.site-footer {
+  margin-top: 24px;
+  background: #fff;
+  border-top: 1px solid var(--border);
+}
+
+.site-footer-inner {
+  padding: 14px 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.site-footer-inner a {
+  color: var(--muted);
+}
+
+.site-footer-inner a:hover {
+  color: var(--brand);
+}
