@@ -54,6 +54,24 @@
   - Pros: simpler operations handoff and fewer command errors
   - Cons: wrapper must preserve existing script compatibility and environment assumptions
 
+## D-0007
+
+- Status: accepted
+- Context: M1 market artifacts were initially written at repo-level only, which made release audit paths less deterministic.
+- Decision: Write market artifacts under release-scoped path when daily pipeline runs, and let backend read from CURRENT release first.
+- Consequences:
+  - Pros: release-level reproducibility and easier rollback/audit
+  - Cons: tooling must handle fallback for older repo-level artifacts
+
+## D-0008
+
+- Status: accepted
+- Context: Early promotion feedback runs produced false-positive product inserts from mixed-category traffic.
+- Decision: Promotion writeback requires `channel_sku` presence, category guardrail pass, and schema-file existence check before writing `open-db-cn`.
+- Consequences:
+  - Pros: lower risk of polluting product facts and clearer audit trail
+  - Cons: short-term candidate promotion volume decreases until mapping quality improves
+
 ## Template
 
 Use this format for new records:

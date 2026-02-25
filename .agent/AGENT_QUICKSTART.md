@@ -18,7 +18,7 @@ Start fast with minimal tokens and one executable target.
 - Keep `PLAN.yaml` and `STATE.yaml` consistent
 - Log major choices in `DECISIONS.md`
 - Keep `MEMORY_INDEX.md` high-signal only
-- Current known phase: `M0 completed`, `M0.1 web skeleton delivered`, `M1 implementation pending`
+- Current known phase: `M0 completed`, `M0.1 delivered`, `M1 minimum loop implemented`, `M1 quality hardening in progress`
 
 ## No-time planning rule
 

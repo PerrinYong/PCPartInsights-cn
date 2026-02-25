@@ -1,11 +1,12 @@
 schema_version: 1
 
 plan:
-  current_cycle: 3
-  current_step_id: "S5"
-  objective: "Move from deployable MVP shell to M1 market-facts minimum closed loop"
+  current_cycle: 4
+  current_step_id: "S6"
+  objective: "Move from M1 executable loop to M1 quality-hardened loop"
   success_criteria:
-    - "M1 mapping/review/report minimum path is executable"
+    - "M1 mapping/review/report minimum path is executable and repeatable"
+    - "Market candidate promotion only writes guarded, reviewable product facts"
     - "Runtime compatibility and price endpoints are connected to real logic"
     - "Online status communication distinguishes deployability and feature completeness"
 
@@ -44,9 +45,18 @@ steps:
 
   - id: "S5"
     title: "Implement M1 minimum market closed loop"
-    status: "doing"
+    status: "done"
     depends_on: ["S4"]
     acceptance:
       - "listing->product mapping minimum path can run for one category"
       - "low-confidence records are queryable via review queue"
       - "daily machine-readable report can be generated from mapped records"
+
+  - id: "S6"
+    title: "Harden M1 candidate promotion and data quality gates"
+    status: "doing"
+    depends_on: ["S5"]
+    acceptance:
+      - "promotion writeback requires valid channel_sku and category guardrail"
+      - "feedback report is generated for each run with inserted/skipped evidence"
+      - "at least one real run updates open-db-cn and rebuilds product_facts index"
