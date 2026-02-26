@@ -19,7 +19,13 @@ git pull
 
 echo "[2.1/8] Ensure submodules are initialized (non-interactive)"
 git submodule sync --recursive
-GIT_TERMINAL_PROMPT=0 git submodule update --init --recursive --jobs 4
+if ! GIT_TERMINAL_PROMPT=0 git submodule update --init --recursive --jobs 4; then
+  echo "[2.1/8] Submodule update failed, running repair and retry"
+  git submodule deinit -f -- buildcores-open-db-cn || true
+  rm -rf buildcores-open-db-cn .git/modules/buildcores-open-db-cn
+  git submodule sync --recursive
+  GIT_TERMINAL_PROMPT=0 git submodule update --init --recursive --jobs 4
+fi
 
 echo "[3/8] Prepare backend env"
 python -m venv "PCCorner/backend/.venv"

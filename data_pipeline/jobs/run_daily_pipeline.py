@@ -226,20 +226,45 @@ def _ensure_buildcores_submodule(repo_root: Path) -> None:
         cwd=repo_root,
         timeout_sec=180,
     )
-    _run_command(
-        [
-            "git",
-            "submodule",
-            "update",
-            "--init",
-            "--recursive",
-            "--jobs",
-            "4",
-            "buildcores-open-db-cn",
-        ],
-        cwd=repo_root,
-        timeout_sec=600,
-    )
+    update_cmd = [
+        "git",
+        "submodule",
+        "update",
+        "--init",
+        "--recursive",
+        "--jobs",
+        "4",
+        "buildcores-open-db-cn",
+    ]
+    try:
+        _run_command(update_cmd, cwd=repo_root, timeout_sec=600)
+    except RuntimeError:
+        _run_command(
+            ["git", "submodule", "deinit", "-f", "--", "buildcores-open-db-cn"],
+            cwd=repo_root,
+            timeout_sec=180,
+        )
+        module_dir = repo_root / "buildcores-open-db-cn"
+        if module_dir.exists():
+            if module_dir.is_dir():
+                import shutil
+
+                shutil.rmtree(module_dir, ignore_errors=True)
+            else:
+                module_dir.unlink(missing_ok=True)
+
+        git_module_meta = repo_root / ".git" / "modules" / "buildcores-open-db-cn"
+        if git_module_meta.exists():
+            import shutil
+
+            shutil.rmtree(git_module_meta, ignore_errors=True)
+
+        _run_command(
+            ["git", "submodule", "sync", "--recursive"],
+            cwd=repo_root,
+            timeout_sec=180,
+        )
+        _run_command(update_cmd, cwd=repo_root, timeout_sec=600)
 
 
 def _run_command(command: List[str], cwd: Path, timeout_sec: int = 900) -> None:
