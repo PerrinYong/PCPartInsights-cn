@@ -1,7 +1,14 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8080"
+const API_BASE = (process.env.NEXT_PUBLIC_API_BASE ?? "").replace(/\/+$/, "")
+
+function toApiUrl(path: string): string {
+  if (/^https?:\/\//.test(path)) {
+    return path
+  }
+  return API_BASE ? `${API_BASE}${path}` : path
+}
 
 export async function apiGet<T>(path: string): Promise<T> {
-  const resp = await fetch(`${API_BASE}${path}`, { cache: "no-store" })
+  const resp = await fetch(toApiUrl(path), { cache: "no-store" })
   if (!resp.ok) {
     throw new Error(`API error: ${resp.status}`)
   }
@@ -9,7 +16,7 @@ export async function apiGet<T>(path: string): Promise<T> {
 }
 
 export async function apiPost<T>(path: string, body: unknown): Promise<T> {
-  const resp = await fetch(`${API_BASE}${path}`, {
+  const resp = await fetch(toApiUrl(path), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body)
