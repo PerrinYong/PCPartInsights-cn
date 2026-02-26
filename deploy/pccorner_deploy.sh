@@ -17,6 +17,10 @@ cd "$PROJECT_DIR"
 echo "[2/8] Pull latest code"
 git pull
 
+echo "[2.1/8] Ensure submodules are initialized (non-interactive)"
+git submodule sync --recursive
+GIT_TERMINAL_PROMPT=0 git submodule update --init --recursive --jobs 4
+
 echo "[3/8] Prepare backend env"
 python -m venv "PCCorner/backend/.venv"
 source "PCCorner/backend/.venv/bin/activate"

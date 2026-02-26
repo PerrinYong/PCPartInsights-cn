@@ -1,3 +1,3 @@
 [submodule "buildcores-open-db-cn"]
 	path = buildcores-open-db-cn
-	url = git@github.com:PerrinYong/buildcores-open-db-cn.git
+	url = https://github.com/PerrinYong/buildcores-open-db-cn.git

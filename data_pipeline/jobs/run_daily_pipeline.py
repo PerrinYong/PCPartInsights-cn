@@ -65,6 +65,7 @@ def run() -> None:
     steps: List[Dict[str, str]] = []
 
     if not args.skip_sync:
+        _ensure_buildcores_submodule(repo_root)
         sync_script = (
             repo_root / "buildcores-open-db-cn" / "scripts" / "sync_upstream.sh"
         )
@@ -219,8 +220,43 @@ def _switch_current(data_root: Path, release_id: str) -> None:
     temp_path.replace(current_path)
 
 
-def _run_command(command: List[str], cwd: Path) -> None:
-    proc = subprocess.run(command, cwd=str(cwd), check=False)
+def _ensure_buildcores_submodule(repo_root: Path) -> None:
+    _run_command(
+        ["git", "submodule", "sync", "--recursive"],
+        cwd=repo_root,
+        timeout_sec=180,
+    )
+    _run_command(
+        [
+            "git",
+            "submodule",
+            "update",
+            "--init",
+            "--recursive",
+            "--jobs",
+            "4",
+            "buildcores-open-db-cn",
+        ],
+        cwd=repo_root,
+        timeout_sec=600,
+    )
+
+
+def _run_command(command: List[str], cwd: Path, timeout_sec: int = 900) -> None:
+    env = dict(os.environ)
+    env.setdefault("GIT_TERMINAL_PROMPT", "0")
+    try:
+        proc = subprocess.run(
+            command,
+            cwd=str(cwd),
+            check=False,
+            env=env,
+            timeout=timeout_sec,
+        )
+    except subprocess.TimeoutExpired as e:
+        raise RuntimeError(
+            "command timeout after {}s: {}".format(timeout_sec, " ".join(command))
+        ) from e
     if proc.returncode != 0:
         raise RuntimeError("command failed: {}".format(" ".join(command)))
 
