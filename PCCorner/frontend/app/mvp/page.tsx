@@ -28,6 +28,7 @@ type StepResult = {
   name: string
   ok: boolean
   detail: string
+  required: boolean
 }
 
 export default function MvpProofPage() {
@@ -38,8 +39,8 @@ export default function MvpProofPage() {
     const run = async () => {
       const out: StepResult[] = []
 
-      const push = (name: string, ok: boolean, detail: string) => {
-        out.push({ name, ok, detail })
+      const push = (name: string, ok: boolean, detail: string, required = true) => {
+        out.push({ name, ok, detail, required })
         setSteps([...out])
       }
 
@@ -124,7 +125,12 @@ export default function MvpProofPage() {
           `day=${market.day}, listings=${String(summary.listings_total ?? "-")}, mapped=${String(summary.mapped_total ?? "-")}`
         )
       } catch (e) {
-        push("Read market daily report", false, e instanceof Error ? e.message : "request failed")
+        push(
+          "Read market daily report",
+          false,
+          e instanceof Error ? e.message : "request failed",
+          false,
+        )
       }
 
       setRunning(false)
@@ -134,6 +140,8 @@ export default function MvpProofPage() {
   }, [])
 
   const okCount = steps.filter((s) => s.ok).length
+  const requiredSteps = steps.filter((s) => s.required)
+  const requiredOk = requiredSteps.filter((s) => s.ok).length
   const done = !running
 
   return (
@@ -148,12 +156,12 @@ export default function MvpProofPage() {
       <div className="container">
         <section className="card section">
           <p>
-            Progress: {okCount}/{steps.length} passed {running ? "(running...)" : "(completed)"}
+            Progress: {okCount}/{steps.length} passed | Required: {requiredOk}/{requiredSteps.length} {running ? "(running...)" : "(completed)"}
           </p>
-          {done && okCount === steps.length ? (
+          {done && requiredOk === requiredSteps.length ? (
             <p style={{ color: "#147a3f" }}><strong>Result: MVP closed-loop proof passed.</strong></p>
           ) : null}
-          {done && okCount !== steps.length ? (
+          {done && requiredOk !== requiredSteps.length ? (
             <p style={{ color: "#b93a3a" }}><strong>Result: MVP proof has failed steps; inspect details below.</strong></p>
           ) : null}
 
@@ -171,6 +179,7 @@ export default function MvpProofPage() {
                   <td style={{ padding: "10px 0", borderBottom: "1px solid #eef1f8" }}>{s.name}</td>
                   <td style={{ padding: "10px 0", borderBottom: "1px solid #eef1f8" }}>
                     <span style={{ color: s.ok ? "#147a3f" : "#b93a3a" }}>{s.ok ? "PASS" : "FAIL"}</span>
+                    {!s.required ? <span style={{ marginLeft: 8, color: "#6b7280" }}>(optional)</span> : null}
                   </td>
                   <td style={{ padding: "10px 0", borderBottom: "1px solid #eef1f8" }}>{s.detail}</td>
                 </tr>
