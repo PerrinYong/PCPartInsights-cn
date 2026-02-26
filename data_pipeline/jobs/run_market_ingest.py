@@ -27,9 +27,17 @@ def run() -> None:
     )
     parser.add_argument(
         "--pc-only",
+        dest="pc_only",
         action="store_true",
         help="apply PC-related whitelist filter on normalized outputs",
     )
+    parser.add_argument(
+        "--no-pc-only",
+        dest="pc_only",
+        action="store_false",
+        help="disable PC-related whitelist filter on normalized outputs",
+    )
+    parser.set_defaults(pc_only=True)
     parser.add_argument(
         "--keyword",
         default="",
@@ -37,6 +45,12 @@ def run() -> None:
     )
     parser.add_argument("--page-index", type=int, default=1)
     parser.add_argument("--page-size", type=int, default=50)
+    parser.add_argument(
+        "--max-pages",
+        type=int,
+        default=3,
+        help="number of pages to fetch for each queried elite pool",
+    )
     parser.add_argument(
         "--min-samples-per-product",
         type=int,
@@ -77,6 +91,7 @@ def run() -> None:
             page_index=args.page_index,
             page_size=args.page_size,
             pc_only=args.pc_only,
+            max_pages=max(args.max_pages, 1),
         )
     else:
         result = ingest_jingfen_to_paths(
@@ -85,6 +100,7 @@ def run() -> None:
             elite_id=args.elite_id,
             page_index=args.page_index,
             page_size=args.page_size,
+            max_pages=max(args.max_pages, 1),
         )
 
     if args.run_loop:

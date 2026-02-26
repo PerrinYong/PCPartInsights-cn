@@ -1,5 +1,6 @@
 import hashlib
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -9,11 +10,128 @@ from .client import JdUnionClient, JdUnionConfig
 
 
 JINGFEN_PROFILE_ELITES: Dict[str, List[int]] = {
-    # conservative default for PC core parts noise reduction
-    "pc_core": [1, 15, 22],
+    # broader pool blend for better PC parts coverage
+    "pc_core": [1, 10, 15, 22, 24],
+    # same as pc_core but kept explicit for future tuning
+    "pc_expanded": [1, 10, 15, 22, 24],
     # broad fallback that keeps old behavior semantics near elite=1
     "default": [1],
 }
+
+PC_INCLUDE_KEYWORDS: List[str] = [
+    "cpu",
+    "processor",
+    "ryzen",
+    "core i",
+    "intel",
+    "amd",
+    "处理器",
+    "显卡",
+    "gpu",
+    "rtx",
+    "gtx",
+    "radeon",
+    "主板",
+    "motherboard",
+    "chipset",
+    "b650",
+    "b760",
+    "z790",
+    "x670",
+    "h610",
+    "am4",
+    "am5",
+    "lga1700",
+    "内存",
+    "内存条",
+    "ddr4",
+    "ddr5",
+    "ssd",
+    "nvme",
+    "m.2",
+    "固态",
+    "硬盘",
+    "机械硬盘",
+    "电源",
+    "psu",
+    "atx",
+    "sfx",
+    "机箱",
+    "散热",
+    "散热器",
+    "水冷",
+    "风冷",
+    "机箱风扇",
+    "cpu风扇",
+]
+
+PC_CATEGORY_HINT_KEYWORDS: List[str] = [
+    "电脑",
+    "电脑配件",
+    "diy",
+    "装机",
+    "cpu",
+    "显卡",
+    "主板",
+    "内存",
+    "硬盘",
+    "固态",
+    "机箱",
+    "电源",
+    "散热",
+]
+
+PC_EXCLUDE_KEYWORDS: List[str] = [
+    "手机",
+    "iphone",
+    "安卓",
+    "平板",
+    "电视",
+    "空调",
+    "冰箱",
+    "洗衣机",
+    "扫地机器人",
+    "投影仪",
+    "耳机",
+    "音箱",
+    "音响",
+    "路由器",
+    "键盘",
+    "鼠标",
+    "显示器",
+    "笔记本",
+    "整机",
+    "整机电脑",
+    "主机整机",
+    "游戏本",
+    "充电器",
+    "电源适配器",
+    "适配器",
+    "数据线",
+]
+
+PC_STRONG_SIGNAL_KEYWORDS: List[str] = [
+    "ryzen",
+    "core i",
+    "rtx",
+    "gtx",
+    "radeon",
+    "ddr4",
+    "ddr5",
+    "nvme",
+    "m.2",
+    "am4",
+    "am5",
+    "lga1700",
+    "b650",
+    "b760",
+    "z790",
+]
+
+PC_MODEL_REGEX = re.compile(
+    r"\b(?:i[3579]-\d{4,5}[a-z]{0,2}|r[3579]\s?\d{4,5}[a-z]{0,2})\b",
+    re.IGNORECASE,
+)
 
 
 def resolve_jingfen_profile_elites(profile: str, elite_id: int) -> List[int]:
@@ -31,34 +149,69 @@ def ingest_jingfen_to_paths(
     elite_id: int,
     page_index: int,
     page_size: int,
+    max_pages: int = 1,
 ) -> Dict[str, Any]:
     config = JdUnionConfig.from_env()
     client = JdUnionClient(config)
-    payload = goods_jingfen_query(
-        client,
-        elite_id=elite_id,
-        page_index=page_index,
-        page_size=page_size,
-    )
 
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-    file_base = "jingfen_e{}_p{}_{}".format(elite_id, page_index, ts)
 
     raw_dir.mkdir(parents=True, exist_ok=True)
     normalized_dir.mkdir(parents=True, exist_ok=True)
 
-    raw_path = raw_dir / (file_base + ".json")
-    with raw_path.open("w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, indent=2)
+    listing_map: Dict[str, Dict[str, Any]] = {}
+    offer_map: Dict[str, Dict[str, Any]] = {}
+    candidate_map: Dict[str, Dict[str, Any]] = {}
+    raw_paths: List[str] = []
 
-    candidates = extract_candidates(payload)
-    listings = extract_listings(payload)
-    offers = extract_offers(payload, listings)
+    pages = max(int(max_pages), 1)
+    for offset in range(pages):
+        current_page = page_index + offset
+        payload = goods_jingfen_query(
+            client,
+            elite_id=elite_id,
+            page_index=current_page,
+            page_size=page_size,
+        )
+
+        file_base = "jingfen_e{}_p{}_{}".format(elite_id, current_page, ts)
+        raw_path = raw_dir / (file_base + ".json")
+        with raw_path.open("w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+        raw_paths.append(str(raw_path))
+
+        listings = extract_listings(payload)
+        offers = extract_offers(payload, listings)
+        candidates = extract_candidates(payload)
+
+        for listing in listings:
+            listing_id = str(listing.get("listing_id") or "")
+            if listing_id:
+                listing_map[listing_id] = listing
+        for offer in offers:
+            listing_id = str(offer.get("listing_id") or "")
+            if listing_id:
+                offer_map[listing_id] = offer
+        for candidate in candidates:
+            key = (
+                str(candidate.get("channel_sku") or "")
+                + "|"
+                + str(candidate.get("title") or "")
+            ).strip()
+            if key:
+                candidate_map[key] = candidate
+
+    listings = list(listing_map.values())
+    offers = list(offer_map.values())
+    candidates = list(candidate_map.values())
+
+    file_base = "jingfen_e{}_p{}_{}".format(elite_id, page_index, ts)
     normalized = {
         "source": "jd_union",
         "method": "jd.union.open.goods.jingfen.query",
         "elite_id": elite_id,
         "page_index": page_index,
+        "max_pages": pages,
         "page_size": page_size,
         "captured_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "listings": listings,
@@ -71,9 +224,12 @@ def ingest_jingfen_to_paths(
         json.dump(normalized, f, ensure_ascii=False, indent=2)
 
     return {
-        "raw_snapshot_path": str(raw_path),
+        "raw_snapshot_path": raw_paths[0] if raw_paths else "",
+        "raw_snapshot_paths": raw_paths,
         "normalized_path": str(normalized_path),
         "method": "jd.union.open.goods.jingfen.query",
+        "elite_id": elite_id,
+        "max_pages": pages,
         "listings": len(listings),
         "offers": len(offers),
         "extracted_candidates": len(candidates),
@@ -87,6 +243,7 @@ def ingest_jingfen_multi_to_paths(
     page_index: int,
     page_size: int,
     pc_only: bool = True,
+    max_pages: int = 1,
 ) -> Dict[str, Any]:
     config = JdUnionConfig.from_env()
     client = JdUnionClient(config)
@@ -101,46 +258,51 @@ def ingest_jingfen_multi_to_paths(
     raw_paths: List[str] = []
     fetched_elites: List[int] = []
 
+    pages = max(int(max_pages), 1)
     for elite_id in elite_ids:
-        payload = goods_jingfen_query(
-            client,
-            elite_id=elite_id,
-            page_index=page_index,
-            page_size=page_size,
-        )
-        file_base = "jingfen_e{}_p{}_{}".format(elite_id, page_index, ts)
-        raw_path = raw_dir / (file_base + ".json")
-        with raw_path.open("w", encoding="utf-8") as f:
-            json.dump(payload, f, ensure_ascii=False, indent=2)
-        raw_paths.append(str(raw_path))
+        for offset in range(pages):
+            current_page = page_index + offset
+            payload = goods_jingfen_query(
+                client,
+                elite_id=elite_id,
+                page_index=current_page,
+                page_size=page_size,
+            )
+            file_base = "jingfen_e{}_p{}_{}".format(elite_id, current_page, ts)
+            raw_path = raw_dir / (file_base + ".json")
+            with raw_path.open("w", encoding="utf-8") as f:
+                json.dump(payload, f, ensure_ascii=False, indent=2)
+            raw_paths.append(str(raw_path))
+
+            listings = extract_listings(payload)
+            offers = extract_offers(payload, listings)
+            candidates = extract_candidates(payload)
+
+            for listing in listings:
+                listing_id = str(listing.get("listing_id") or "")
+                if listing_id:
+                    all_listings[listing_id] = listing
+            for offer in offers:
+                listing_id = str(offer.get("listing_id") or "")
+                if listing_id:
+                    all_offers[listing_id] = offer
+            for candidate in candidates:
+                key = (
+                    str(candidate.get("channel_sku") or "")
+                    + "|"
+                    + str(candidate.get("title") or "")
+                ).strip()
+                if key:
+                    all_candidates[key] = candidate
+
         fetched_elites.append(int(elite_id))
-
-        listings = extract_listings(payload)
-        offers = extract_offers(payload, listings)
-        candidates = extract_candidates(payload)
-
-        for listing in listings:
-            listing_id = str(listing.get("listing_id") or "")
-            if listing_id:
-                all_listings[listing_id] = listing
-        for offer in offers:
-            listing_id = str(offer.get("listing_id") or "")
-            if listing_id:
-                all_offers[listing_id] = offer
-        for candidate in candidates:
-            key = (
-                str(candidate.get("channel_sku") or "")
-                + "|"
-                + str(candidate.get("title") or "")
-            ).strip()
-            if key:
-                all_candidates[key] = candidate
 
     merged = {
         "source": "jd_union",
         "method": "jd.union.open.goods.jingfen.query",
         "elite_ids": fetched_elites,
         "page_index": page_index,
+        "max_pages": pages,
         "page_size": page_size,
         "captured_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "listings": list(all_listings.values()),
@@ -170,6 +332,7 @@ def ingest_jingfen_multi_to_paths(
         "method": "jd.union.open.goods.jingfen.query",
         "elite_ids": fetched_elites,
         "pc_only": bool(pc_only),
+        "max_pages": pages,
         "listings": len(merged_listings),
         "offers": len(merged_offers),
         "extracted_candidates": len(merged_candidates),
@@ -275,31 +438,22 @@ def _filter_pc_only(normalized: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _is_pc_related(title: str, category_hint: str) -> bool:
-    text = (title + " " + category_hint).lower()
-    keywords = [
-        "cpu",
-        "processor",
-        "ryzen",
-        "core i",
-        "处理器",
-        "显卡",
-        "gpu",
-        "rtx",
-        "radeon",
-        "主板",
-        "motherboard",
-        "内存",
-        "ddr",
-        "ssd",
-        "nvme",
-        "硬盘",
-        "电源",
-        "psu",
-        "机箱",
-        "散热",
-        "风扇",
-    ]
-    return any(token in text for token in keywords)
+    merged_text = "{} {}".format(title or "", category_hint or "")
+    text = merged_text.lower()
+    category_text = (category_hint or "").lower()
+
+    include_hit = any(token in text for token in PC_INCLUDE_KEYWORDS)
+    category_hit = any(token in category_text for token in PC_CATEGORY_HINT_KEYWORDS)
+    if not include_hit and not category_hit:
+        return False
+
+    has_strong_signal = any(token in text for token in PC_STRONG_SIGNAL_KEYWORDS)
+    has_model_signal = bool(PC_MODEL_REGEX.search(text))
+    exclude_hit = any(token in text for token in PC_EXCLUDE_KEYWORDS)
+    if exclude_hit and not (has_strong_signal or has_model_signal):
+        return False
+
+    return True
 
 
 def _as_dict_list(value: Any) -> List[Dict[str, Any]]:

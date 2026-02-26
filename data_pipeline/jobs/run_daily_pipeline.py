@@ -41,8 +41,22 @@ def run() -> None:
     )
     parser.add_argument(
         "--market-pc-only",
+        dest="market_pc_only",
         action="store_true",
         help="apply PC-only whitelist filter for profile ingest",
+    )
+    parser.add_argument(
+        "--market-no-pc-only",
+        dest="market_pc_only",
+        action="store_false",
+        help="disable PC-only whitelist filter for profile ingest",
+    )
+    parser.set_defaults(market_pc_only=True)
+    parser.add_argument(
+        "--market-max-pages",
+        type=int,
+        default=3,
+        help="number of pages to fetch per elite pool during market ingest",
     )
     parser.add_argument(
         "--market-min-samples-per-product",
@@ -107,6 +121,7 @@ def run() -> None:
                     page_index=1,
                     page_size=50,
                     pc_only=args.market_pc_only,
+                    max_pages=max(args.market_max_pages, 1),
                 )
                 normalized_path_text = market_result.get("normalized_path")
                 if isinstance(normalized_path_text, str) and normalized_path_text:
@@ -118,6 +133,7 @@ def run() -> None:
                     elite_id=args.market_elite_id,
                     page_index=1,
                     page_size=50,
+                    max_pages=max(args.market_max_pages, 1),
                 )
             steps.append({"step": "market_ingest_jingfen", "status": "ok"})
         except Exception as e:
