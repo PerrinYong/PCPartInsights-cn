@@ -50,6 +50,16 @@ export default function BuilderPage() {
         <div className="container">
           <h1>Choose Your Parts</h1>
           <p>Build ID: {buildId || "initializing..."}</p>
+          {buildId ? (
+            <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
+              <Link className="btn" href={`/build/${buildId}`}>
+                Open Build Detail
+              </Link>
+              <Link className="btn secondary" href={`/build/${buildId}/prices`}>
+                Open Prices
+              </Link>
+            </div>
+          ) : null}
         </div>
       </section>
 

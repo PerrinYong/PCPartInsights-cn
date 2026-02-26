@@ -31,6 +31,7 @@ export default function PickCategoryPage() {
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(true)
   const [addingProductId, setAddingProductId] = useState("")
+  const [query, setQuery] = useState("")
 
   useEffect(() => {
     const run = async () => {
@@ -42,7 +43,7 @@ export default function PickCategoryPage() {
 
       try {
         const data = await apiGet<PartListResponse>(
-          `/api/v1/parts?category=${encodeURIComponent(category.apiCategory)}&page=1&page_size=50`
+          `/api/v1/parts?category=${encodeURIComponent(category.apiCategory)}&q=${encodeURIComponent(query)}&page=1&page_size=50`
         )
         setItems(data.items)
       } catch (e) {
@@ -53,7 +54,7 @@ export default function PickCategoryPage() {
     }
 
     void run()
-  }, [category, categorySlug])
+  }, [category, categorySlug, query])
 
   const onAdd = async (productId: string) => {
     if (!buildId || !category) {
@@ -91,6 +92,14 @@ export default function PickCategoryPage() {
           </div>
 
           {error ? <p style={{ color: "#b93a3a" }}>Error: {error}</p> : null}
+          <div style={{ marginBottom: 10 }}>
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search model / brand"
+              style={{ width: "100%", maxWidth: 360, padding: "8px 10px", border: "1px solid #d8deee", borderRadius: 8 }}
+            />
+          </div>
           {loading ? <p>Loading...</p> : null}
 
           {!loading ? (

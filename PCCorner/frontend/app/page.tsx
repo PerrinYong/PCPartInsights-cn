@@ -30,9 +30,16 @@ export default function HomePage() {
             </div>
             <div className="box">
               <h3>Price View</h3>
-              <p>Overview and prices-by-merchant navigation.</p>
-              <Link className="btn" href="/build/demo/prices">
-                View Prices
+              <p>Merchant quotes and buy links based on latest market snapshots.</p>
+              <Link className="btn" href="/builder">
+                Open Live Build Prices
+              </Link>
+            </div>
+            <div className="box">
+              <h3>Market Dashboard</h3>
+              <p>Daily report, mapping summary, and review queue snapshots.</p>
+              <Link className="btn" href="/market">
+                Open Market
               </Link>
             </div>
           </div>

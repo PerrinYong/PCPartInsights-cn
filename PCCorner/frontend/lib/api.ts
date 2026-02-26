@@ -56,3 +56,27 @@ export type PartSummary = {
   series?: string
   variant?: string
 }
+
+export type PartDetailResponse = {
+  part: PartSummary
+  part_numbers: string[]
+  path: string
+}
+
+export type PriceHistoryPoint = {
+  day: string
+  min_price: number
+  median_price: number
+  sample_size: number
+}
+
+export type PartPriceHistoryResponse = {
+  product_id: string
+  days: number
+  points: PriceHistoryPoint[]
+}
+
+export type MarketArtifactResponse = {
+  day: string
+  artifact: Record<string, unknown>
+}
