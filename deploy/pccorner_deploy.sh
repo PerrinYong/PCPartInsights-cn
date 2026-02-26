@@ -10,6 +10,7 @@ PROJECT_DIR="${PROJECT_DIR:-$(dirname "$SCRIPT_DIR")}"
 DATA_ROOT="${PCFACTS_DATA_ROOT:-/var/lib/pccorner/data}"
 BACKEND_SERVICE="${BACKEND_SERVICE:-pccorner-backend}"
 FRONTEND_SERVICE="${FRONTEND_SERVICE:-pccorner-frontend}"
+SKIP_DAILY_PIPELINE=0
 
 echo "[1/8] Using project directory: $PROJECT_DIR"
 cd "$PROJECT_DIR"
@@ -28,8 +29,8 @@ if ! timeout 180s env GIT_TERMINAL_PROMPT=0 git submodule update --init --recurs
     if [[ -f "buildcores-open-db-cn/tools/build_product_facts.py" ]]; then
       echo "[2.1/8] WARNING: submodule refresh timed out; continuing with existing local submodule checkout"
     else
-      echo "[2.1/8] ERROR: submodule unavailable and local checkout missing"
-      exit 1
+      echo "[2.1/8] WARNING: submodule unavailable and local checkout missing; skip daily pipeline refresh for this deploy"
+      SKIP_DAILY_PIPELINE=1
     fi
   fi
 fi
@@ -51,7 +52,11 @@ echo "[5/8] Ensure data root exists"
 mkdir -p "$DATA_ROOT/releases"
 
 echo "[6/8] Run daily pipeline to publish fresh snapshot"
-PCFACTS_DATA_ROOT="$DATA_ROOT" python data_pipeline/jobs/run_daily_pipeline.py --skip-sync
+if [[ "$SKIP_DAILY_PIPELINE" -eq 1 ]]; then
+  echo "[6/8] Skipped daily pipeline (no usable submodule checkout). Keeping previous CURRENT snapshot."
+else
+  PCFACTS_DATA_ROOT="$DATA_ROOT" python data_pipeline/jobs/run_daily_pipeline.py --skip-sync
+fi
 
 echo "[7/8] Restart backend/frontend services"
 sudo systemctl restart "$BACKEND_SERVICE"
