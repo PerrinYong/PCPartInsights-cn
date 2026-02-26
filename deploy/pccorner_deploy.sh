@@ -63,7 +63,20 @@ sudo systemctl restart "$BACKEND_SERVICE"
 sudo systemctl restart "$FRONTEND_SERVICE"
 
 echo "[8/8] Health checks"
+for i in {1..12}; do
+  if curl -fsS http://127.0.0.1:8080/health >/dev/null; then
+    break
+  fi
+  sleep 2
+done
 curl -fsS http://127.0.0.1:8080/health
+
+for i in {1..12}; do
+  if curl -I -fsS http://127.0.0.1:3000 >/dev/null; then
+    break
+  fi
+  sleep 2
+done
 curl -I -fsS http://127.0.0.1:3000
 
 echo "Deploy completed."
