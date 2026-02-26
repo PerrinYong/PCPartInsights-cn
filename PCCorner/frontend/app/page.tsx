@@ -42,6 +42,13 @@ export default function HomePage() {
                 Open Market
               </Link>
             </div>
+            <div className="box">
+              <h3>MVP Proof</h3>
+              <p>Live closure verification across core data and build APIs.</p>
+              <Link className="btn" href="/mvp">
+                Run MVP Proof
+              </Link>
+            </div>
           </div>
         </section>
       </div>

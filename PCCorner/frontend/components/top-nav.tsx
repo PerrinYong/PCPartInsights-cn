@@ -10,6 +10,7 @@ export function TopNav() {
           <Link href="/builder">Builder</Link>
           <Link href="/pick/cpu">Products</Link>
           <Link href="/market">Market</Link>
+          <Link href="/mvp">MVP Proof</Link>
           <Link href="/policy/privacy">Privacy</Link>
         </nav>
       </div>
